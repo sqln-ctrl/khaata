@@ -1,0 +1,164 @@
+package com.example.khaata.feature.shell
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.example.khaata.data.repository.ProjectRepository
+import com.example.khaata.feature.projects.ProjectsScreen
+import com.example.khaata.R
+import com.example.khaata.app.navigation.Destination
+import com.example.khaata.core.designsystem.KhaataDeepGreen
+import com.example.khaata.core.designsystem.KhaataPaleGreen
+
+@Composable
+fun KhaataShell(state: ShellState, projectRepository: ProjectRepository, onRetry: () -> Unit, onLock: () -> Unit) {
+    val navController = rememberNavController()
+    val entry by navController.currentBackStackEntryAsState()
+    val destination = Destination.entries.firstOrNull { it.route == entry?.destination?.route } ?: Destination.Home
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                Destination.primary.forEach { item ->
+                    NavigationBarItem(
+                        selected = destination == item,
+                        onClick = {
+                            if (state == ShellState.Ready) navController.navigate(item.route) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        icon = { Text(when (item) {
+                            Destination.Home -> "⌂"
+                            Destination.Projects -> "▤"
+                            Destination.Workers -> "W"
+                            else -> "▥"
+                        }, modifier = Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge) },
+                        label = { Text(stringResource(item.title)) },
+                        modifier = Modifier.testTag("nav_${item.route}"),
+                    )
+                }
+            }
+        },
+    ) { insets ->
+        Column(Modifier.fillMaxSize().padding(insets)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.app_name), color = KhaataDeepGreen,
+                    style = MaterialTheme.typography.headlineLarge)
+                TextButton(onClick = onLock, modifier = Modifier.testTag("lock_now")) {
+                    Text(stringResource(R.string.lock_app))
+                }
+            }
+            when (state) {
+                ShellState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+                ShellState.StorageError -> Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text(stringResource(R.string.database_error))
+                    Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+                }
+                ShellState.Ready -> NavHost(navController, startDestination = Destination.Home.route) {
+                    Destination.entries.forEach { target ->
+                        composable(target.route) {
+                            when (target) {
+                                Destination.Home -> HomePlaceholder { navController.navigate(it.route) }
+                                Destination.Projects -> ProjectsScreen(projectRepository)
+                                else -> FeaturePlaceholder(target, onBack = { navController.popBackStack() })
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomePlaceholder(onNavigate: (Destination) -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 16.dp)
+            .testTag("screen_home"),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.welcome), style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.home_intro), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = KhaataDeepGreen, contentColor = Color.White),
+            modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.home_card_label), color = KhaataPaleGreen,
+                    style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.home_card_title), style = MaterialTheme.typography.headlineMedium)
+                Text(stringResource(R.string.home_card_description), color = KhaataPaleGreen,
+                    style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        Text(stringResource(R.string.explore), style = MaterialTheme.typography.titleMedium)
+        listOf(Destination.Projects, Destination.Workers, Destination.Attendance,
+            Destination.Wages, Destination.Finance, Destination.Backup).forEach { destination ->
+            Card(onClick = { onNavigate(destination) }, modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(destination.title), style = MaterialTheme.typography.titleSmall)
+                    Text("›", modifier = Modifier.clearAndSetSemantics {}, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeaturePlaceholder(destination: Destination, onBack: () -> Unit) {
+    Box(Modifier.fillMaxSize().padding(22.dp).testTag("screen_${destination.route}"), contentAlignment = Alignment.Center) {
+        Column(Modifier.widthIn(max = 480.dp).verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(stringResource(destination.title), style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(destination.description), textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.coming_soon), style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary)
+            if (destination !in Destination.primary) {
+                TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
+            }
+        }
+    }
+}
