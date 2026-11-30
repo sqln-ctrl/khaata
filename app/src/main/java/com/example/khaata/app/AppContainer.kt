@@ -1,0 +1,22 @@
+package com.example.khaata.app
+
+import android.content.Context
+import com.example.khaata.core.database.KhaataDatabase
+import com.example.khaata.core.security.KeystorePinStore
+import com.example.khaata.core.security.Pbkdf2PinHasher
+import com.example.khaata.data.repository.FoundationRepository
+import com.example.khaata.data.repository.OfflineFoundationRepository
+import com.example.khaata.data.repository.OfflinePinRepository
+import com.example.khaata.data.repository.PinRepository
+import com.example.khaata.data.repository.OfflineProjectRepository
+import com.example.khaata.data.repository.ProjectRepository
+
+/** Application-scoped dependencies. Constructor injection keeps ViewModels independently testable. */
+class AppContainer(context: Context) {
+    private val database by lazy { KhaataDatabase.create(context) }
+    val foundationRepository: FoundationRepository by lazy {
+        OfflineFoundationRepository(database.appMetadataDao())
+    }
+    val projectRepository: ProjectRepository by lazy { OfflineProjectRepository(database.projectDao(), context.applicationContext) }
+    val pinRepository: PinRepository = OfflinePinRepository(KeystorePinStore(context), Pbkdf2PinHasher())
+}
