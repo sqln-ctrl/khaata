@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="393" height="852" viewBox="0 0 393 852">
+<defs><filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="7" flood-color="#163C2F" flood-opacity=".06"/></filter></defs>
+<rect x="0" y="0" width="393" height="852" rx="0" fill="#F7F9F7"/>
+<text x="25" y="29" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="700" fill="#162C25" text-anchor="start" letter-spacing="0">9:41</text>
+<rect x="316" y="18" width="16" height="10" rx="0" fill="none" stroke="#162C25" stroke-width="1.6"/>
+<rect x="318" y="21" width="12" height="6" rx="1" fill="#162C25"/>
+<path d="M341 26q5-9 10 0 M344 26q2-4 4 0" stroke="#162C25" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="359" y="17" width="23" height="12" rx="3" fill="none" stroke="#162C25" stroke-width="1.4"/>
+<rect x="382" y="21" width="2.5" height="5" rx="1" fill="#162C25"/>
+<rect x="361" y="19" width="18" height="8" rx="2" fill="#162C25"/>
+<text x="22" y="75" font-family="Inter,Arial,sans-serif" font-size="29" font-weight="800" fill="#153C2F" text-anchor="start" letter-spacing="-0.7">Khaata</text>
+<circle cx="350" cy="71" r="23" fill="#E8F4EC"/>
+<text x="350" y="77" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="750" fill="#17664F" text-anchor="middle" letter-spacing="0">SK</text>
+<text x="22" y="108" font-family="Inter,Arial,sans-serif" font-size="10" font-weight="700" fill="#73857B" text-anchor="start" letter-spacing="1.3">MONDAY, 30 NOVEMBER 2026</text>
+<text x="22" y="141" font-family="Inter,Arial,sans-serif" font-size="23" font-weight="700" fill="#162C25" text-anchor="start" letter-spacing="0">Good afternoon</text>
+<text x="22" y="162" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="400" fill="#73857B" text-anchor="start" letter-spacing="0">A clear view of every construction site.</text>
+<rect x="22" y="187" width="349" height="178" rx="19" fill="#153C2F" filter="url(#s)"/>
+<text x="42" y="219" font-family="Inter,Arial,sans-serif" font-size="10" font-weight="700" fill="#B8D1C5" text-anchor="start" letter-spacing="1.1">TOTAL PROJECT SPEND</text>
+<text x="42" y="259" font-family="Inter,Arial,sans-serif" font-size="31" font-weight="800" fill="#FFFFFF" text-anchor="start" letter-spacing="0">Rs. 18,42,500</text>
+<text x="42" y="284" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="400" fill="#D0E0D6" text-anchor="start" letter-spacing="0">Across 3 active projects</text>
+<line x1="42" y1="308" x2="350" y2="308" stroke="#3D6456" stroke-width="1.5" stroke-linecap="round"/>
+<text x="42" y="337" font-family="Inter,Arial,sans-serif" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="start" letter-spacing="0">03</text>
+<text x="42" y="355" font-family="Inter,Arial,sans-serif" font-size="10" font-weight="400" fill="#C0D4C8" text-anchor="start" letter-spacing="0">Active sites</text>
+<text x="153" y="337" font-family="Inter,Arial,sans-serif" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="start" letter-spacing="0">42</text>
+<text x="153" y="355" font-family="Inter,Arial,sans-serif" font-size="10" font-weight="400" fill="#C0D4C8" text-anchor="start" letter-spacing="0">Workers</text>
+<text x="264" y="337" font-family="Inter,Arial,sans-serif" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="start" letter-spacing="0">Rs. 5.6L</text>
+<text x="264" y="355" font-family="Inter,Arial,sans-serif" font-size="10" font-weight="400" fill="#C0D4C8" text-anchor="start" letter-spacing="0">Receivable</text>
+<text x="22" y="407" font-family="Inter,Arial,sans-serif" font-size="16" font-weight="700" fill="#162C25" text-anchor="start" letter-spacing="0">Quick actions</text>
+<rect x="22" y="426" width="111" height="95" rx="14" fill="#FFFFFF" stroke="#E4EAE6" stroke-width="1"/>
+<circle cx="47" cy="451" r="16" fill="#E8F4EC"/>
+<g transform="translate(37,441) scale(0.85)" stroke="#17664F" stroke-width="1.85" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<rect x="3" y="5" width="18" height="17" rx="2"/><path d="M7 3v5M17 3v5M3 10h18"/></g>
+<text x="34" y="499" font-family="Inter,Arial,sans-serif" font-size="11" font-weight="650" fill="#162C25" text-anchor="start" letter-spacing="0">Attendance</text>
+<rect x="141" y="426" width="111" height="95" rx="14" fill="#FFFFFF" stroke="#E4EAE6" stroke-width="1"/>
+<circle cx="166" cy="451" r="16" fill="#E8F4EC"/>
+<g transform="translate(156,441) scale(0.85)" stroke="#17664F" stroke-width="1.85" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<path d="M12 5v14M5 12h14"/></g>
+<text x="153" y="499" font-family="Inter,Arial,sans-serif" font-size="11" font-weight="650" fill="#162C25" text-anchor="start" letter-spacing="0">Add expense</text>
+<rect x="260" y="426" width="111" height="95" rx="14" fill="#FFFFFF" stroke="#E4EAE6" stroke-width="1"/>
+<circle cx="285" cy="451" r="16" fill="#E8F4EC"/>
+<g transform="translate(275,441) scale(0.85)" stroke="#17664F" stroke-width="1.85" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<rect x="3" y="6" width="18" height="15" rx="3"/><path d="M3 10h18M16 15h2"/></g>
+<text x="272" y="499" font-family="Inter,Arial,sans-serif" font-size="11" font-weight="650" fill="#162C25" text-anchor="start" letter-spacing="0">Weekly wages</text>
+<text x="22" y="567" font-family="Inter,Arial,sans-serif" font-size="16" font-weight="700" fill="#162C25" text-anchor="start" letter-spacing="0">Your projects</text>
+<text x="371" y="567" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="600" fill="#17664F" text-anchor="end" letter-spacing="0">View all</text>
+<rect x="22" y="584" width="349" height="74" rx="13" fill="#FFFFFF" stroke="#E4EAE6" stroke-width="1"/>
+<text x="39" y="610" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="680" fill="#162C25" text-anchor="start" letter-spacing="0">Model Town House</text>
+<text x="39" y="630" font-family="Inter,Arial,sans-serif" font-size="11" font-weight="400" fill="#73857B" text-anchor="start" letter-spacing="0">12 workers · Ongoing</text>
+<rect x="272" y="630" width="73" height="5" rx="3" fill="#F0F3F1"/>
+<rect x="272" y="630" width="49.64" height="5" rx="3" fill="#17664F"/>
+<text x="346" y="611" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="700" fill="#17664F" text-anchor="end" letter-spacing="0">68%</text>
+<rect x="22" y="668" width="349" height="74" rx="13" fill="#FFFFFF" stroke="#E4EAE6" stroke-width="1"/>
+<text x="39" y="694" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="680" fill="#162C25" text-anchor="start" letter-spacing="0">Gulberg Plaza</text>
+<text x="39" y="714" font-family="Inter,Arial,sans-serif" font-size="11" font-weight="400" fill="#73857B" text-anchor="start" letter-spacing="0">18 workers · Ongoing</text>
+<rect x="272" y="714" width="73" height="5" rx="3" fill="#F0F3F1"/>
+<rect x="272" y="714" width="30.66" height="5" rx="3" fill="#17664F"/>
+<text x="346" y="695" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="700" fill="#17664F" text-anchor="end" letter-spacing="0">42%</text>
+<rect x="0" y="778" width="393" height="74" rx="0" fill="#FFFFFF"/>
+<line x1="0" y1="778" x2="393" y2="778" stroke="#E4EAE6" stroke-width="1.5" stroke-linecap="round"/>
+<rect x="17" y="786" width="62" height="42" rx="12" fill="#E8F4EC"/>
+<g transform="translate(37,793) scale(0.86)" stroke="#17664F" stroke-width="1.85" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<path d="M3 10 12 3l9 7v11H3z"/><path d="M9 21v-8h6v8"/></g>
+<text x="47" y="839" font-family="Inter,Arial,sans-serif" font-size="10" font-weight="650" fill="#17664F" text-anchor="middle" letter-spacing="0">Home</text>
+<g transform="translate(138,793) scale(0.86)" stroke="#90A099" stroke-width="1.85" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 8h10M7 12h10M7 16h6"/></g>
+<text x="148" y="839" font-family="Inter,Arial,sans-serif" font-size="10" font-weight="500" fill="#90A099" text-anchor="middle" letter-spacing="0">Projects</text>
+<g transform="translate(239,793) scale(0.86)" stroke="#90A099" stroke-width="1.85" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<circle cx="9" cy="8" r="3"/><path d="M2.5 20v-2c0-3 3-5 6.5-5s6.5 2 6.5 5v2"/><circle cx="18" cy="9" r="2"/><path d="M17 14c3 0 5 2 5 4v2"/></g>
+<text x="249" y="839" font-family="Inter,Arial,sans-serif" font-size="10" font-weight="500" fill="#90A099" text-anchor="middle" letter-spacing="0">Workers</text>
+<g transform="translate(340,793) scale(0.86)" stroke="#90A099" stroke-width="1.85" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<path d="M5 21V4M5 21h16M9 17v-5M14 17V7M19 17V10"/></g>
+<text x="350" y="839" font-family="Inter,Arial,sans-serif" font-size="10" font-weight="500" fill="#90A099" text-anchor="middle" letter-spacing="0">Reports</text>
+</svg>
