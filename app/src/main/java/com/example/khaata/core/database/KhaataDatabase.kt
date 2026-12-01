@@ -7,10 +7,12 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [AppMetadataEntity::class, ProjectEntity::class, ProjectPhotoEntity::class], version = 2, exportSchema = true)
+@Database(entities = [AppMetadataEntity::class, ProjectEntity::class, ProjectPhotoEntity::class, WorkerEntity::class, WorkerAssignmentEntity::class, WorkerRateEntity::class, AttendanceEntity::class], version = 4, exportSchema = true)
 abstract class KhaataDatabase : RoomDatabase() {
     abstract fun appMetadataDao(): AppMetadataDao
     abstract fun projectDao(): ProjectDao
+    abstract fun workerDao(): WorkerDao
+    abstract fun attendanceDao(): AttendanceDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -20,10 +22,32 @@ abstract class KhaataDatabase : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_project_photos_projectId` ON `project_photos` (`projectId`)")
             }
         }
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `workers` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `phone` TEXT NOT NULL, `trade` TEXT NOT NULL, `dailyRateMinor` INTEGER NOT NULL, `archived` INTEGER NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `worker_assignments` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `workerId` INTEGER NOT NULL, `projectId` INTEGER NOT NULL, `startedAt` INTEGER NOT NULL, `endedAt` INTEGER, FOREIGN KEY(`workerId`) REFERENCES `workers`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION, FOREIGN KEY(`projectId`) REFERENCES `projects`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_worker_assignments_workerId` ON `worker_assignments` (`workerId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_worker_assignments_projectId` ON `worker_assignments` (`projectId`)")
+                db.execSQL("CREATE TRIGGER IF NOT EXISTS `one_active_assignment_per_worker` BEFORE INSERT ON `worker_assignments` WHEN NEW.`endedAt` IS NULL AND EXISTS (SELECT 1 FROM `worker_assignments` WHERE `workerId` = NEW.`workerId` AND `endedAt` IS NULL) BEGIN SELECT RAISE(ABORT, 'worker already assigned'); END")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `worker_rates` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `workerId` INTEGER NOT NULL, `rateMinor` INTEGER NOT NULL, `effectiveAt` INTEGER NOT NULL, FOREIGN KEY(`workerId`) REFERENCES `workers`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_worker_rates_workerId` ON `worker_rates` (`workerId`)")
+            }
+        }
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `attendance` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `workerId` INTEGER NOT NULL, `projectId` INTEGER NOT NULL, `date` TEXT NOT NULL, `status` TEXT NOT NULL, `dailyRateMinor` INTEGER NOT NULL, `halfDayMinor` INTEGER, FOREIGN KEY(`workerId`) REFERENCES `workers`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION, FOREIGN KEY(`projectId`) REFERENCES `projects`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_attendance_workerId_projectId_date` ON `attendance` (`workerId`, `projectId`, `date`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_attendance_projectId` ON `attendance` (`projectId`)")
+            }
+        }
         fun create(context: Context): KhaataDatabase = Room.databaseBuilder(
             context.applicationContext,
             KhaataDatabase::class.java,
             "khaata.db",
-        ).addMigrations(MIGRATION_1_2).build() // Future schema changes require explicit, tested migrations.
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).addCallback(object : RoomDatabase.Callback() {
+            override fun onCreate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TRIGGER IF NOT EXISTS `one_active_assignment_per_worker` BEFORE INSERT ON `worker_assignments` WHEN NEW.`endedAt` IS NULL AND EXISTS (SELECT 1 FROM `worker_assignments` WHERE `workerId` = NEW.`workerId` AND `endedAt` IS NULL) BEGIN SELECT RAISE(ABORT, 'worker already assigned'); END")
+            }
+        }).build() // Future schema changes require explicit, tested migrations.
     }
 }
