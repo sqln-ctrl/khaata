@@ -44,7 +44,7 @@ import com.example.khaata.core.designsystem.KhaataDeepGreen
 import com.example.khaata.core.designsystem.KhaataPaleGreen
 
 @Composable
-fun KhaataShell(state: ShellState, projectRepository: ProjectRepository, workerRepository: com.example.khaata.data.repository.WorkerRepository, attendanceRepository: com.example.khaata.data.repository.AttendanceRepository, onRetry: () -> Unit, onLock: () -> Unit) {
+fun KhaataShell(state: ShellState, projectRepository: ProjectRepository, workerRepository: com.example.khaata.data.repository.WorkerRepository, attendanceRepository: com.example.khaata.data.repository.AttendanceRepository, workerCashRepository: com.example.khaata.data.repository.WorkerCashRepository, wagePaymentAllocationRepository: com.example.khaata.data.repository.WagePaymentAllocationRepository, wageSettlementRepository: com.example.khaata.data.repository.WageSettlementRepository, onRetry: () -> Unit, onLock: () -> Unit) {
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
     val destination = Destination.entries.firstOrNull { it.route == entry?.destination?.route } ?: Destination.Home
@@ -99,7 +99,8 @@ fun KhaataShell(state: ShellState, projectRepository: ProjectRepository, workerR
                                 Destination.Home -> HomePlaceholder { navController.navigate(it.route) }
                                 Destination.Projects -> ProjectsScreen(projectRepository)
                                 Destination.Workers -> com.example.khaata.feature.workers.WorkersScreen(workerRepository, projectRepository)
-                                Destination.Attendance -> com.example.khaata.feature.attendance.AttendanceScreen(attendanceRepository, workerRepository, projectRepository)
+                                Destination.Attendance -> com.example.khaata.feature.attendance.AttendanceScreen(attendanceRepository, workerRepository, projectRepository, wageSettlementRepository)
+                                Destination.Wages -> com.example.khaata.feature.wages.WageReviewScreen(attendanceRepository, workerRepository, projectRepository, workerCashRepository, wagePaymentAllocationRepository, wageSettlementRepository)
                                 else -> FeaturePlaceholder(target, onBack = { navController.popBackStack() })
                             }
                         }

@@ -15,7 +15,7 @@ import com.example.khaata.feature.shell.KhaataShell
 import com.example.khaata.feature.shell.ShellViewModel
 
 @Composable
-fun KhaataRoot(lockViewModel: LockViewModel, foundationRepository: FoundationRepository, projectRepository: ProjectRepository, workerRepository: com.example.khaata.data.repository.WorkerRepository, attendanceRepository: com.example.khaata.data.repository.AttendanceRepository) {
+fun KhaataRoot(lockViewModel: LockViewModel, foundationRepository: FoundationRepository, projectRepository: ProjectRepository, workerRepository: com.example.khaata.data.repository.WorkerRepository, attendanceRepository: com.example.khaata.data.repository.AttendanceRepository, workerCashRepository: com.example.khaata.data.repository.WorkerCashRepository, wagePaymentAllocationRepository: com.example.khaata.data.repository.WagePaymentAllocationRepository, wageSettlementRepository: com.example.khaata.data.repository.WageSettlementRepository) {
     val lockState by lockViewModel.state.collectAsStateWithLifecycle()
     if (lockState.mode == LockMode.Unlocked) {
         // The protected graph is absent while locked: Back and restored routes cannot bypass PIN.
@@ -23,7 +23,7 @@ fun KhaataRoot(lockViewModel: LockViewModel, foundationRepository: FoundationRep
             initializer { ShellViewModel(foundationRepository) }
         })
         val shellState by shellViewModel.state.collectAsStateWithLifecycle()
-        KhaataShell(shellState, projectRepository, workerRepository, attendanceRepository, onRetry = shellViewModel::initialize, onLock = lockViewModel::lock)
+        KhaataShell(shellState, projectRepository, workerRepository, attendanceRepository, workerCashRepository, wagePaymentAllocationRepository, wageSettlementRepository, onRetry = shellViewModel::initialize, onLock = lockViewModel::lock)
     } else {
         LockScreen(lockState, lockViewModel::digit, lockViewModel::backspace,
             lockViewModel::submit, lockViewModel::startOver, lockViewModel::lock)

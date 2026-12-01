@@ -16,18 +16,22 @@ import com.example.khaata.data.repository.*
 import com.example.khaata.feature.projects.moneyText
 
 @Composable
-fun AttendanceScreen(repository: AttendanceRepository, workersRepository: WorkerRepository, projectsRepository: ProjectRepository) {
-    val vm: AttendanceViewModel = viewModel(factory = viewModelFactory { initializer { AttendanceViewModel(repository, workersRepository, projectsRepository) } })
+fun AttendanceScreen(repository: AttendanceRepository, workersRepository: WorkerRepository, projectsRepository: ProjectRepository, settlementRepository: WageSettlementRepository) {
+    val vm: AttendanceViewModel = viewModel(factory = viewModelFactory { initializer { AttendanceViewModel(repository, workersRepository, projectsRepository, settlementRepository) } })
     val projects by vm.projects.collectAsStateWithLifecycle()
     val workers by vm.workers.collectAsStateWithLifecycle()
     val assignments by vm.assignments.collectAsStateWithLifecycle()
     val entries by vm.entries.collectAsStateWithLifecycle()
+    val settlements by vm.settlements.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
     val saving by vm.saving.collectAsStateWithLifecycle()
     var projectId by remember { mutableStateOf<Long?>(null) }
     var workerFilter by remember { mutableStateOf<Long?>(null) }
     var date by remember { mutableStateOf(AttendanceViewModel.today()) }
     var editingId by remember { mutableStateOf<Long?>(null) }
+    var reviewing by remember { mutableStateOf(false) }
+    var expectedStatus by remember { mutableStateOf<String?>(null) }
+    var expectedHalf by remember { mutableStateOf<Long?>(null) }
     var status by remember { mutableStateOf("Present") }
     var halfAmount by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -51,7 +55,7 @@ fun AttendanceScreen(repository: AttendanceRepository, workersRepository: Worker
             if (visible.isEmpty()) Text("No workers assigned to this project on this date.")
             visible.forEach { worker ->
                 val entry = entries.firstOrNull { it.workerId == worker.id && it.projectId == currentProject && it.date == date }
-                Card(Modifier.fillMaxWidth().clickable { editingId = worker.id; status = entry?.status ?: "Present"; halfAmount = moneyText(entry?.halfDayMinor); vm.error.value = null }) {
+                Card(Modifier.fillMaxWidth().clickable { editingId = worker.id; expectedStatus = entry?.status; expectedHalf = entry?.halfDayMinor; status = entry?.status ?: "Present"; halfAmount = moneyText(entry?.halfDayMinor); vm.error.value = null }) {
                     Column(Modifier.padding(16.dp)) {
                         Text(worker.name, style = MaterialTheme.typography.titleMedium)
                         Text(entry?.let { if (it.status == "Half-day") "Half-day · PKR ${moneyText(it.halfDayMinor)}" else it.status } ?: "Not marked")
@@ -72,6 +76,17 @@ fun AttendanceScreen(repository: AttendanceRepository, workersRepository: Worker
                 if (status == "Half-day") OutlinedTextField(halfAmount, { halfAmount = it }, label = { Text("Half-day amount (PKR)") }, singleLine = true)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
-        }, confirmButton = { TextButton(enabled = !saving, onClick = { vm.save(id, selectedProject, date, status, halfAmount) { editingId = null } }) { Text("Save") } }, dismissButton = { TextButton(enabled = !saving, onClick = { editingId = null }) { Text("Cancel") } })
+        }, confirmButton = { TextButton(enabled = !saving, onClick = {
+            if (settlements.any { it.workerId == id && it.projectId == selectedProject && date >= it.periodStart && date < it.periodEndExclusive }) reviewing = true
+            else vm.save(id, selectedProject, date, status, halfAmount) { editingId = null }
+        }) { Text("Save") } }, dismissButton = { TextButton(enabled = !saving, onClick = { editingId = null }) { Text("Cancel") } })
+    }
+    if (reviewing && id != null && selectedProject != null) {
+        AlertDialog(onDismissRequest = { if (!saving) reviewing = false }, title = { Text("Review settled attendance correction") }, text = {
+            Column {
+                Text("Date: $date\nPreviously: ${expectedStatus ?: "Not marked"}${expectedHalf?.let { " (PKR ${moneyText(it)})" } ?: ""}\nChange to: $status${if (status == "Half-day") " (PKR $halfAmount)" else ""}\n\nA separate wage adjustment will be recorded. Existing cash payments remain unchanged.")
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        }, confirmButton = { TextButton(enabled = !saving, onClick = { vm.save(id, selectedProject, date, status, halfAmount, reviewed = true, expectedStatus = expectedStatus, expectedHalf = expectedHalf) { reviewing = false; editingId = null } }) { Text("Confirm correction") } }, dismissButton = { TextButton(enabled = !saving, onClick = { reviewing = false }) { Text("Cancel") } })
     }
 }
