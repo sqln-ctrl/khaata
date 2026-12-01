@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
         })[LockViewModel::class.java]
         setContent {
             KhaataTheme {
-                KhaataRoot(lockViewModel, container.foundationRepository, container.projectRepository)
+                KhaataRoot(lockViewModel, container.foundationRepository, container.projectRepository, container.workerRepository, container.attendanceRepository)
             }
         }
     }

@@ -18,5 +18,7 @@ class AppContainer(context: Context) {
         OfflineFoundationRepository(database.appMetadataDao())
     }
     val projectRepository: ProjectRepository by lazy { OfflineProjectRepository(database.projectDao(), context.applicationContext) }
+    val workerRepository by lazy { com.example.khaata.data.repository.WorkerRepository(database.workerDao()) }
+    val attendanceRepository by lazy { com.example.khaata.data.repository.AttendanceRepository(database.attendanceDao()) }
     val pinRepository: PinRepository = OfflinePinRepository(KeystorePinStore(context), Pbkdf2PinHasher())
 }
