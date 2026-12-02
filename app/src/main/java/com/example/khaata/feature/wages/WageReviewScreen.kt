@@ -1,6 +1,10 @@
 package com.example.khaata.feature.wages
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.KeyboardType
+import com.example.khaata.core.designsystem.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -46,57 +50,71 @@ fun WageReviewScreen(attendance: AttendanceRepository, workersRepository: Worker
     var cashDate by remember { mutableStateOf(AttendanceViewModel.today()) }
     var cashAmount by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Weekly wages", style = MaterialTheme.typography.headlineMedium)
-        Text("Select a project, worker and date to review earned wages.")
-        OutlinedTextField(date, { date = it }, label = { Text("Date (YYYY-MM-DD)") }, singleLine = true)
-        Text("Project", style = MaterialTheme.typography.titleSmall)
-        projects.forEach { project ->
-            Row(Modifier.fillMaxWidth().clickable { projectId = project.id; workerId = null }) {
-                RadioButton(projectId == project.id, onClick = { projectId = project.id; workerId = null }); Text(project.name)
+        KhaataPageHeader("Weekly wages", "Review wages, advances and payments by project and worker.")
+        Spacer(Modifier.height(4.dp))
+        KhaataFormField(date, { date = it }, "Date (YYYY-MM-DD)")
+        KhaataSectionCard("Project") {
+            projects.forEach { project ->
+                KhaataChoiceRow(project.name, projectId == project.id) { projectId = project.id; workerId = null }
             }
         }
         val selectedProject = projectId
         if (selectedProject != null) {
-            Text("Worker", style = MaterialTheme.typography.titleSmall)
-            workers.filter { worker -> assignments.any { it.workerId == worker.id && it.projectId == selectedProject } }.forEach { worker ->
-                Row(Modifier.fillMaxWidth().clickable { workerId = worker.id }) {
-                    RadioButton(workerId == worker.id, onClick = { workerId = worker.id }); Text(worker.name)
+            KhaataSectionCard("Worker") {
+                workers.filter { worker -> assignments.any { it.workerId == worker.id && it.projectId == selectedProject } }.forEach { worker ->
+                    KhaataChoiceRow(worker.name, workerId == worker.id) { workerId = worker.id }
                 }
             }
             val selectedWorker = workerId
             if (selectedWorker != null) {
-                Button(onClick = { cashDate = AttendanceViewModel.today(); cashAmount = ""; vm.error.value = null; recording = true }) { Text("Record advance or payment") }
-                Text("Cash history", style = MaterialTheme.typography.titleSmall)
-                cash.filter { it.workerId == selectedWorker && it.projectId == selectedProject }.forEach { item ->
-                    val allocated = allocations.filter { it.paymentId == item.id }.sumOf { it.amountMinor }
-                    Text("${item.date} - ${item.kind} - PKR ${moneyText(item.amountMinor)}")
-                    if (item.kind == "Wage payment" && allocated < item.amountMinor) {
-                        TextButton(onClick = { allocationAmount = moneyText(item.amountMinor - allocated); vm.error.value = null; allocatingPaymentId = item.id }) { Text("Allocate PKR ${moneyText(item.amountMinor - allocated)}") }
-                    }
-                }
                 val review = remember(selectedWorker, selectedProject, date, entries, cash, allocations, settlements, advanceAllocations, adjustments) { vm.review(selectedWorker, selectedProject, date) }
                 val remainingAdvance = remember(selectedWorker, selectedProject, cash, advanceAllocations) { try { vm.remainingAdvances(selectedWorker, selectedProject) } catch (_: ArithmeticException) { null } }
-                remainingAdvance?.let { Text("Outstanding advance for this project: PKR ${moneyText(it)}") }
-                if (review == null) Text("Enter a valid date and check attendance amounts.", color = MaterialTheme.colorScheme.error)
-                else Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("${review.period.start} to ${review.period.endExclusive} (end exclusive)", style = MaterialTheme.typography.titleSmall)
-                        Text("Present: ${review.summary.fullDays} · Half-day: ${review.summary.halfDays} · Absent: ${review.summary.absences}")
-                        Text("Gross earned: PKR ${moneyText(review.summary.grossMinor)}", style = MaterialTheme.typography.titleMedium)
-                        Text("Payments allocated: PKR ${moneyText(review.paidMinor)}")
-                        Text("Advances allocated: PKR ${moneyText(review.advanceMinor)}")
+                if (review == null) {
+                    Text("Enter a valid date and check attendance amounts.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                    remainingAdvance?.let { Text("Outstanding advance for this project: PKR ${moneyText(it)}", style = MaterialTheme.typography.bodyMedium, color = KhaataSecondaryText) }
+                } else {
+                    KhaataSectionCard("Weekly summary") {
+                        Text("${review.period.start} to ${review.period.endExclusive} (end exclusive)", style = MaterialTheme.typography.bodyMedium, color = KhaataSecondaryText)
+                        KhaataStatusBadge(if (review.settled) "Settled" else "Unsettled")
+                        KhaataInfoRow("Present", review.summary.fullDays.toString())
+                        KhaataInfoRow("Half-day", review.summary.halfDays.toString())
+                        KhaataInfoRow("Absent", review.summary.absences.toString())
+                        HorizontalDivider(color = KhaataBorder)
+                        KhaataInfoRow("Gross earned", "PKR ${moneyText(review.summary.grossMinor)}", emphasized = true)
+                        KhaataInfoRow("Payments allocated", "PKR ${moneyText(review.paidMinor)}")
+                        KhaataInfoRow("Advances allocated", "PKR ${moneyText(review.advanceMinor)}")
                         val balance = review.balanceMinor
-                        Text(if (balance >= 0) "Balance: PKR ${moneyText(balance)}" else "Credit: PKR ${moneyText(-balance)}")
+                        KhaataInfoRow(if (balance >= 0) "Balance" else "Credit", "PKR ${moneyText(if (balance >= 0) balance else -balance)}", emphasized = true)
+                        remainingAdvance?.let { KhaataInfoRow("Outstanding advance for this project", "PKR ${moneyText(it)}") }
+                        if (!review.settled) {
+                            Text("Unsettled: the balance does not yet include advances.", style = MaterialTheme.typography.bodySmall, color = KhaataSecondaryText)
+                            KhaataPrimaryButton("Settle week", enabled = !saving, onClick = { confirmSettlement = true }, modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                    if (review.settled) {
+                        val settlement = settlements.firstOrNull { it.workerId == selectedWorker && it.projectId == selectedProject && it.periodStart == review.period.start }
+                        val corrections = adjustments.filter { it.settlementId == settlement?.id }
+                        if (corrections.isNotEmpty()) KhaataSectionCard("Corrections") {
+                            corrections.forEach { item ->
+                                KhaataInfoRow(item.date, "${item.previousStatus ?: "Not marked"} to ${item.newStatus}; wage change PKR ${moneyText(item.deltaMinor)}")
+                            }
+                        }
                     }
                 }
-                if (review != null && !review.settled) {
-                    Text("Unsettled: the balance does not yet include advances.")
-                    Button(enabled = !saving, onClick = { confirmSettlement = true }) { Text("Settle week") }
-                } else if (review?.settled == true) {
-                    Text("Settled")
-                    val settlement = settlements.firstOrNull { it.workerId == selectedWorker && it.projectId == selectedProject && it.periodStart == review.period.start }
-                    adjustments.filter { it.settlementId == settlement?.id }.forEach { item ->
-                        Text("Correction ${item.date}: ${item.previousStatus ?: "Not marked"} to ${item.newStatus}; wage change PKR ${moneyText(item.deltaMinor)}")
+                KhaataPrimaryButton("Record advance or payment", onClick = { cashDate = AttendanceViewModel.today(); cashAmount = ""; vm.error.value = null; recording = true }, modifier = Modifier.fillMaxWidth())
+                KhaataSectionCard("Cash history") {
+                    cash.filter { it.workerId == selectedWorker && it.projectId == selectedProject }.forEach { item ->
+                        val allocated = allocations.filter { it.paymentId == item.id }.sumOf { it.amountMinor }
+                        Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), color = KhaataBackground, border = BorderStroke(1.dp, KhaataBorder)) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(item.kind, style = MaterialTheme.typography.titleSmall, color = KhaataDeepGreen)
+                                Text(item.date, style = MaterialTheme.typography.bodySmall, color = KhaataSecondaryText)
+                                Text("PKR ${moneyText(item.amountMinor)}", style = MaterialTheme.typography.titleMedium, color = KhaataInk)
+                                if (item.kind == "Wage payment" && allocated < item.amountMinor) {
+                                    KhaataSecondaryButton("Allocate PKR ${moneyText(item.amountMinor - allocated)}", onClick = { allocationAmount = moneyText(item.amountMinor - allocated); vm.error.value = null; allocatingPaymentId = item.id })
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -104,26 +122,34 @@ fun WageReviewScreen(attendance: AttendanceRepository, workersRepository: Worker
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
     if (confirmSettlement && workerId != null && projectId != null) {
-        AlertDialog(onDismissRequest = { if (!saving) confirmSettlement = false }, title = { Text("Settle wage week?") }, text = { Column { Text("Outstanding advances from this project will be applied to earned wages. Attendance corrections will require review."); error?.let { Text(it, color = MaterialTheme.colorScheme.error) } } }, confirmButton = { TextButton(enabled = !saving, onClick = { vm.settle(workerId!!, projectId!!, date) { confirmSettlement = false } }) { Text("Settle") } }, dismissButton = { TextButton(enabled = !saving, onClick = { confirmSettlement = false }) { Text("Cancel") } })
+        AlertDialog(onDismissRequest = { if (!saving) confirmSettlement = false }, containerColor = Color.White, shape = RoundedCornerShape(24.dp),
+            title = { KhaataPageHeader("Settle wage week?") },
+            text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { Text("Outstanding advances from this project will be applied to earned wages. Attendance corrections will require review."); error?.let { Text(it, color = MaterialTheme.colorScheme.error) } } },
+            confirmButton = { KhaataPrimaryButton("Settle", enabled = !saving, onClick = { vm.settle(workerId!!, projectId!!, date) { confirmSettlement = false } }) },
+            dismissButton = { KhaataSecondaryButton("Cancel", enabled = !saving, onClick = { confirmSettlement = false }) })
     }
     val paymentToAllocate = allocatingPaymentId
     if (paymentToAllocate != null) {
-        AlertDialog(onDismissRequest = { if (!saving) allocatingPaymentId = null }, title = { Text("Allocate wage payment") }, text = {
-            Column {
-                Text("Allocate to the wage week containing $date.")
-                OutlinedTextField(allocationAmount, { allocationAmount = it }, label = { Text("Amount (PKR)") }, singleLine = true)
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            }
-        }, confirmButton = { TextButton(enabled = !saving, onClick = { vm.allocatePayment(paymentToAllocate, date, allocationAmount) { allocatingPaymentId = null } }) { Text("Allocate") } }, dismissButton = { TextButton(enabled = !saving, onClick = { allocatingPaymentId = null }) { Text("Cancel") } })
+        AlertDialog(onDismissRequest = { if (!saving) allocatingPaymentId = null }, containerColor = Color.White, shape = RoundedCornerShape(24.dp),
+            title = { KhaataPageHeader("Allocate wage payment") }, text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Allocate to the wage week containing $date.", style = MaterialTheme.typography.bodyMedium, color = KhaataSecondaryText)
+                    KhaataFormField(allocationAmount, { allocationAmount = it }, "Amount (PKR)", keyboardType = KeyboardType.Decimal)
+                    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            }, confirmButton = { KhaataPrimaryButton("Allocate", enabled = !saving, onClick = { vm.allocatePayment(paymentToAllocate, date, allocationAmount) { allocatingPaymentId = null } }) },
+            dismissButton = { KhaataSecondaryButton("Cancel", enabled = !saving, onClick = { allocatingPaymentId = null }) })
     }
     if (recording && workerId != null && projectId != null) {
-        AlertDialog(onDismissRequest = { if (!saving) recording = false }, title = { Text("Record worker cash") }, text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                listOf("Advance", "Wage payment").forEach { option -> Row(Modifier.clickable { cashKind = option }) { RadioButton(cashKind == option, onClick = { cashKind = option }); Text(option) } }
-                OutlinedTextField(cashDate, { cashDate = it }, label = { Text("Payment date (YYYY-MM-DD)") }, singleLine = true)
-                OutlinedTextField(cashAmount, { cashAmount = it }, label = { Text("Amount (PKR)") }, singleLine = true)
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            }
-        }, confirmButton = { TextButton(enabled = !saving, onClick = { vm.recordCash(workerId!!, projectId!!, cashDate, cashKind, cashAmount) { recording = false } }) { Text("Save") } }, dismissButton = { TextButton(enabled = !saving, onClick = { recording = false }) { Text("Cancel") } })
+        AlertDialog(onDismissRequest = { if (!saving) recording = false }, containerColor = Color.White, shape = RoundedCornerShape(24.dp),
+            title = { KhaataPageHeader("Record worker cash", "Choose a type, date and amount.") }, text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    listOf("Advance", "Wage payment").forEach { option -> KhaataChoiceRow(option, cashKind == option) { cashKind = option } }
+                    KhaataFormField(cashDate, { cashDate = it }, "Payment date (YYYY-MM-DD)")
+                    KhaataFormField(cashAmount, { cashAmount = it }, "Amount (PKR)", keyboardType = KeyboardType.Decimal)
+                    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            }, confirmButton = { KhaataPrimaryButton("Save", enabled = !saving, onClick = { vm.recordCash(workerId!!, projectId!!, cashDate, cashKind, cashAmount) { recording = false } }) },
+            dismissButton = { KhaataSecondaryButton("Cancel", enabled = !saving, onClick = { recording = false }) })
     }
 }
