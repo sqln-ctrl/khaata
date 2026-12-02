@@ -23,5 +23,7 @@ class AppContainer(context: Context) {
     val workerCashRepository by lazy { com.example.khaata.data.repository.WorkerCashRepository(database.workerCashDao()) }
     val wagePaymentAllocationRepository by lazy { com.example.khaata.data.repository.WagePaymentAllocationRepository(database.wagePaymentAllocationDao()) }
     val wageSettlementRepository by lazy { com.example.khaata.data.repository.WageSettlementRepository(database.wageSettlementDao()) }
+    val backupRepository by lazy { com.example.khaata.data.repository.BackupRepository(context.applicationContext, database) }
+    val financeRepository by lazy { com.example.khaata.data.repository.FinanceRepository(context.applicationContext, database.financeDao()) }
     val pinRepository: PinRepository = OfflinePinRepository(KeystorePinStore(context), Pbkdf2PinHasher())
 }

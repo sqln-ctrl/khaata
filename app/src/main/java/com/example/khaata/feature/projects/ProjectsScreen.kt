@@ -30,7 +30,7 @@ import com.example.khaata.core.database.ProjectEntity
 import com.example.khaata.data.repository.ProjectRepository
 
 @Composable
-fun ProjectsScreen(repository: ProjectRepository) {
+fun ProjectsScreen(repository: ProjectRepository, openProjectId: Long? = null, onProjectOpened: () -> Unit = {}) {
     val vm: ProjectViewModel = viewModel(factory = viewModelFactory { initializer { ProjectViewModel(repository) } })
     val projects by vm.projects.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
@@ -40,6 +40,12 @@ fun ProjectsScreen(repository: ProjectRepository) {
     var creating by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var showArchived by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(openProjectId) {
+        if (openProjectId != null) {
+            creating = false; editingId = null; viewingId = openProjectId
+            onProjectOpened()
+        }
+    }
     val selected = projects.find { it.id == (editingId ?: viewingId) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error)
@@ -56,6 +62,8 @@ fun ProjectsScreen(repository: ProjectRepository) {
                 KhaataSectionCard("Project overview") {
                     KhaataInfoRow("Project name", project.name, emphasized = true)
                     KhaataInfoRow("Location", project.location)
+                    KhaataInfoRow("Construction stage", project.currentStage.ifBlank { "Not set" })
+                    KhaataInfoRow("Completion", "${project.progressPercent}%")
                 }
                 if (project.clientName.isNotBlank() || project.clientContact.isNotBlank()) {
                     KhaataSectionCard("Client details") {
@@ -137,6 +145,8 @@ private fun ProjectForm(original: ProjectEntity?, saving: Boolean, onCancel: () 
     var description by rememberSaveable(original?.id) { mutableStateOf(original?.description ?: "") }
     var notes by rememberSaveable(original?.id) { mutableStateOf(original?.notes ?: "") }
     var status by rememberSaveable(original?.id) { mutableStateOf(original?.status ?: "Pending") }
+    var progress by rememberSaveable(original?.id) { mutableStateOf((original?.progressPercent ?: 0).toString()) }
+    var stage by rememberSaveable(original?.id) { mutableStateOf(original?.currentStage ?: "") }
     var validation by rememberSaveable { mutableStateOf<String?>(null) }
     Text(if (original == null) "Add project" else "Edit project", style = MaterialTheme.typography.headlineMedium)
     @Composable fun Field(label: String, value: String, change: (String) -> Unit, keyboard: KeyboardType = KeyboardType.Text) {
@@ -148,6 +158,13 @@ private fun ProjectForm(original: ProjectEntity?, saving: Boolean, onCancel: () 
     Field("Contract value (PKR)", contract, { contract = it }, KeyboardType.Decimal)
     Field("Start date (YYYY-MM-DD)", start, { start = it }); Field("End date (YYYY-MM-DD)", end, { end = it })
     Field("Description", description, { description = it }); Field("Notes", notes, { notes = it })
+    Field("Completion (%)", progress, { progress = it }, KeyboardType.Number)
+    Text("Construction stage", style = MaterialTheme.typography.labelLarge)
+    listOf("", "Foundation", "Structure", "Finishing").forEach { choice ->
+        Row(Modifier.fillMaxWidth().clickable { stage = choice }, verticalAlignment = Alignment.CenterVertically) {
+            RadioButton(selected = stage == choice, onClick = { stage = choice }); Text(choice.ifBlank { "Not set" })
+        }
+    }
     Text("Status", style = MaterialTheme.typography.labelLarge)
     // Archiving is a separate action after completion, and archived projects stay archived when edited.
     if (status == "Archived") Text("Archived") else listOf("Pending", "Ongoing", "Completed").forEach { choice ->
@@ -162,7 +179,9 @@ private fun ProjectForm(original: ProjectEntity?, saving: Boolean, onCancel: () 
                 require(name.isNotBlank()) { "Enter a project name." }
                 require(validDate(start) && validDate(end)) { "Enter valid dates in YYYY-MM-DD format." }
                 val budgetValue = parseMoney(budget); val contractValue = parseMoney(contract)
-                onSave(ProjectEntity(id = original?.id ?: 0, name = name.trim(), location = location.trim(), clientName = client.trim(), clientContact = contact.trim(), budgetMinor = budgetValue, contractMinor = contractValue, startDate = start, endDate = end, description = description.trim(), notes = notes.trim(), status = status))
+                val percent = progress.toIntOrNull()
+                require(percent != null && percent in 0..100) { "Enter a completion percentage from 0 to 100." }
+                onSave(ProjectEntity(id = original?.id ?: 0, name = name.trim(), location = location.trim(), clientName = client.trim(), clientContact = contact.trim(), budgetMinor = budgetValue, contractMinor = contractValue, startDate = start, endDate = end, description = description.trim(), notes = notes.trim(), status = status, progressPercent = percent, currentStage = stage))
             } catch (e: IllegalArgumentException) { validation = e.message ?: "Enter valid amounts with up to two decimal places." }
               catch (_: ArithmeticException) { validation = "Amount is too large." }
         }) { Text("Save") }

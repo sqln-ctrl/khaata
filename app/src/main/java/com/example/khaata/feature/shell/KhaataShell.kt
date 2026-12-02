@@ -23,6 +23,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -44,8 +48,10 @@ import com.example.khaata.core.designsystem.KhaataDeepGreen
 import com.example.khaata.core.designsystem.KhaataPaleGreen
 
 @Composable
-fun KhaataShell(state: ShellState, projectRepository: ProjectRepository, workerRepository: com.example.khaata.data.repository.WorkerRepository, attendanceRepository: com.example.khaata.data.repository.AttendanceRepository, workerCashRepository: com.example.khaata.data.repository.WorkerCashRepository, wagePaymentAllocationRepository: com.example.khaata.data.repository.WagePaymentAllocationRepository, wageSettlementRepository: com.example.khaata.data.repository.WageSettlementRepository, onRetry: () -> Unit, onLock: () -> Unit) {
+fun KhaataShell(state: ShellState, projectRepository: ProjectRepository, workerRepository: com.example.khaata.data.repository.WorkerRepository, attendanceRepository: com.example.khaata.data.repository.AttendanceRepository, workerCashRepository: com.example.khaata.data.repository.WorkerCashRepository, wagePaymentAllocationRepository: com.example.khaata.data.repository.WagePaymentAllocationRepository, wageSettlementRepository: com.example.khaata.data.repository.WageSettlementRepository, backupState: com.example.khaata.feature.backup.BackupState, financeViewModel: com.example.khaata.feature.finance.FinanceViewModel, onReceipt: () -> Unit, onCamera: () -> Unit, onExport: () -> Unit, onRestore: () -> Unit, onClearBackup: () -> Unit, onRetry: () -> Unit, onLock: () -> Unit) {
+    val financeDraft by financeViewModel.draft.collectAsStateWithLifecycle()
     val navController = rememberNavController()
+    var requestedProjectId by rememberSaveable { mutableStateOf<Long?>(null) }
     val entry by navController.currentBackStackEntryAsState()
     val destination = Destination.entries.firstOrNull { it.route == entry?.destination?.route } ?: Destination.Home
     Scaffold(
@@ -90,6 +96,21 @@ fun KhaataShell(state: ShellState, projectRepository: ProjectRepository, workerR
                     Text(stringResource(R.string.lock_app))
                 }
             }
+            if (destination != Destination.Backup && (backupState.busy || backupState.pending != null || backupState.message != null)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(backupState.message ?: "Finishing backup operation?", modifier = Modifier.weight(1f),
+                        color = if (backupState.error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.bodyMedium)
+                    if (backupState.message != null) TextButton(onClick = onClearBackup) { Text("Dismiss") }
+                }
+            }
+            if (state == ShellState.Ready && destination != Destination.Finance && financeDraft != null) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Finance entry in progress", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onClick = { navController.navigate(Destination.Finance.route) }) { Text("Resume") }
+                }
+            }
             when (state) {
                 ShellState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
@@ -102,10 +123,14 @@ fun KhaataShell(state: ShellState, projectRepository: ProjectRepository, workerR
                     Destination.entries.forEach { target ->
                         composable(target.route) {
                             when (target) {
-                                Destination.Home -> HomePlaceholder { navController.navigate(it.route) }
-                                Destination.Projects -> ProjectsScreen(projectRepository)
+                                Destination.Home -> com.example.khaata.feature.dashboard.DashboardScreen(financeViewModel, workerCashRepository,
+                                    onProject = { id -> requestedProjectId = id; navController.navigate(Destination.Projects.route) { launchSingleTop = true } },
+                                    onNavigate = { navController.navigate(it.route) })
+                                Destination.Projects -> ProjectsScreen(projectRepository, requestedProjectId) { requestedProjectId = null }
                                 Destination.Workers -> com.example.khaata.feature.workers.WorkersScreen(workerRepository, projectRepository)
                                 Destination.Attendance -> com.example.khaata.feature.attendance.AttendanceScreen(attendanceRepository, workerRepository, projectRepository, wageSettlementRepository)
+                                Destination.Finance -> com.example.khaata.feature.finance.FinanceScreen(financeViewModel, onReceipt, onCamera)
+                                Destination.Backup -> com.example.khaata.feature.backup.BackupScreen(backupState, onExport, onRestore, onClearBackup)
                                 Destination.Wages -> com.example.khaata.feature.wages.WageReviewScreen(attendanceRepository, workerRepository, projectRepository, workerCashRepository, wagePaymentAllocationRepository, wageSettlementRepository)
                                 else -> FeaturePlaceholder(target, onBack = { navController.popBackStack() })
                             }
