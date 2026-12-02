@@ -35,6 +35,7 @@ class OfflineProjectRepository(private val dao: ProjectDao, private val context:
     }
     override fun observeProjects() = dao.observeAll()
     override suspend fun save(project: ProjectEntity) {
+        require(project.progressPercent in 0..100 && project.currentStage in listOf("", "Foundation", "Structure", "Finishing"))
         if (project.id == 0L) dao.insert(project) else check(dao.update(project) == 1)
     }
 }

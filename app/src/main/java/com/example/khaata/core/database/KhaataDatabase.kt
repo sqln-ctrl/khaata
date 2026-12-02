@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [AppMetadataEntity::class, ProjectEntity::class, ProjectPhotoEntity::class, WorkerEntity::class, WorkerAssignmentEntity::class, WorkerRateEntity::class, AttendanceEntity::class, WorkerCashEntity::class, WagePaymentAllocationEntity::class, WageSettlementEntity::class, AdvanceAllocationEntity::class, WageAdjustmentEntity::class], version = 7, exportSchema = true)
+@Database(entities = [AppMetadataEntity::class, ProjectEntity::class, ProjectPhotoEntity::class, WorkerEntity::class, WorkerAssignmentEntity::class, WorkerRateEntity::class, AttendanceEntity::class, WorkerCashEntity::class, WagePaymentAllocationEntity::class, WageSettlementEntity::class, AdvanceAllocationEntity::class, WageAdjustmentEntity::class, FinanceTransactionEntity::class, FinancePhotoEntity::class, LaborPostingEntity::class], version = 9, exportSchema = true)
 abstract class KhaataDatabase : RoomDatabase() {
     abstract fun appMetadataDao(): AppMetadataDao
     abstract fun projectDao(): ProjectDao
@@ -16,6 +16,7 @@ abstract class KhaataDatabase : RoomDatabase() {
     abstract fun workerCashDao(): WorkerCashDao
     abstract fun wagePaymentAllocationDao(): WagePaymentAllocationDao
     abstract fun wageSettlementDao(): WageSettlementDao
+    abstract fun financeDao(): FinanceDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -69,11 +70,29 @@ abstract class KhaataDatabase : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_wage_adjustments_settlementId` ON `wage_adjustments` (`settlementId`)")
             }
         }
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `finance_transactions` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `projectId` INTEGER NOT NULL, `kind` TEXT NOT NULL, `amountMinor` INTEGER NOT NULL, `date` TEXT NOT NULL, `category` TEXT NOT NULL, `reference` TEXT NOT NULL, `notes` TEXT NOT NULL, FOREIGN KEY(`projectId`) REFERENCES `projects`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_finance_transactions_projectId` ON `finance_transactions` (`projectId`)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `finance_photos` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `transactionId` INTEGER NOT NULL, `fileName` TEXT NOT NULL, FOREIGN KEY(`transactionId`) REFERENCES `finance_transactions`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_finance_photos_transactionId` ON `finance_photos` (`transactionId`)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `labor_postings` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `projectId` INTEGER NOT NULL, `workerId` INTEGER NOT NULL, `periodStart` TEXT NOT NULL, `postedDate` TEXT NOT NULL, `amountMinor` INTEGER NOT NULL, FOREIGN KEY(`projectId`) REFERENCES `projects`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION, FOREIGN KEY(`workerId`) REFERENCES `workers`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_labor_postings_projectId` ON `labor_postings` (`projectId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_labor_postings_workerId` ON `labor_postings` (`workerId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_labor_postings_projectId_workerId_periodStart` ON `labor_postings` (`projectId`, `workerId`, `periodStart`)")
+            }
+        }
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `projects` ADD COLUMN `progressPercent` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `projects` ADD COLUMN `currentStage` TEXT NOT NULL DEFAULT ''")
+            }
+        }
         fun create(context: Context): KhaataDatabase = Room.databaseBuilder(
             context.applicationContext,
             KhaataDatabase::class.java,
             "khaata.db",
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7).addCallback(object : RoomDatabase.Callback() {
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9).addCallback(object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TRIGGER IF NOT EXISTS `one_active_assignment_per_worker` BEFORE INSERT ON `worker_assignments` WHEN NEW.`endedAt` IS NULL AND EXISTS (SELECT 1 FROM `worker_assignments` WHERE `workerId` = NEW.`workerId` AND `endedAt` IS NULL) BEGIN SELECT RAISE(ABORT, 'worker already assigned'); END")
             }

@@ -17,6 +17,8 @@ data class ProjectEntity(
     val description: String = "",
     val notes: String = "",
     val status: String = "Pending",
+    @androidx.room.ColumnInfo(defaultValue = "0") val progressPercent: Int = 0,
+    @androidx.room.ColumnInfo(defaultValue = "''") val currentStage: String = "",
 )
 
 @androidx.room.Entity(tableName = "project_photos", foreignKeys = [androidx.room.ForeignKey(entity = ProjectEntity::class, parentColumns = ["id"], childColumns = ["projectId"], onDelete = androidx.room.ForeignKey.CASCADE)], indices = [androidx.room.Index("projectId")])
