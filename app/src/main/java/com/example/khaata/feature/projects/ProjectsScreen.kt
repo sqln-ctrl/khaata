@@ -4,6 +4,12 @@ import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.example.khaata.core.designsystem.*
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -45,46 +51,77 @@ fun ProjectsScreen(repository: ProjectRepository) {
             }
             viewingId != null && selected != null -> {
                 val project = selected
-                Text(project.name, style = MaterialTheme.typography.headlineMedium)
-                Text(project.status, color = MaterialTheme.colorScheme.primary)
-                Detail("Location", project.location); Detail("Client", project.clientName); Detail("Client contact", project.clientContact)
-                Detail("Expense budget (PKR)", moneyText(project.budgetMinor)); Detail("Contract value (PKR)", moneyText(project.contractMinor))
-                Detail("Start date", project.startDate); Detail("End date", project.endDate)
-                Detail("Description", project.description); Detail("Notes", project.notes)
-                ProjectPhotos(project.id, repository, vm::addPhoto)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { editingId = project.id }) { Text("Edit") }
-                    if (project.status == "Completed") OutlinedButton(enabled = !saving, onClick = { vm.save(project.copy(status = "Archived")) {} }) { Text("Archive") }
-                    TextButton(onClick = { viewingId = null }) { Text("Back") }
+                KhaataPageHeader(project.name, "Project information")
+                KhaataStatusBadge(project.status)
+                KhaataSectionCard("Project overview") {
+                    KhaataInfoRow("Project name", project.name, emphasized = true)
+                    KhaataInfoRow("Location", project.location)
+                }
+                if (project.clientName.isNotBlank() || project.clientContact.isNotBlank()) {
+                    KhaataSectionCard("Client details") {
+                        KhaataInfoRow("Client", project.clientName)
+                        KhaataInfoRow("Client contact", project.clientContact)
+                    }
+                }
+                if (project.budgetMinor != null || project.contractMinor != null) {
+                    KhaataSectionCard("Financial details") {
+                        KhaataInfoRow("Expense budget (PKR)", moneyText(project.budgetMinor), emphasized = true)
+                        KhaataInfoRow("Contract value (PKR)", moneyText(project.contractMinor), emphasized = true)
+                    }
+                }
+                if (project.startDate.isNotBlank() || project.endDate.isNotBlank()) {
+                    KhaataSectionCard("Timeline") {
+                        KhaataInfoRow("Start date", project.startDate)
+                        KhaataInfoRow("End date", project.endDate)
+                    }
+                }
+                if (project.description.isNotBlank() || project.notes.isNotBlank()) {
+                    KhaataSectionCard("Description & notes") {
+                        KhaataInfoRow("Description", project.description)
+                        KhaataInfoRow("Notes", project.notes)
+                    }
+                }
+                KhaataSectionCard("Project photos") { ProjectPhotos(project.id, repository, vm::addPhoto) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    KhaataPrimaryButton("Edit", onClick = { editingId = project.id }, modifier = Modifier.weight(1f))
+                    if (project.status == "Completed") KhaataSecondaryButton("Archive", enabled = !saving, onClick = { vm.save(project.copy(status = "Archived")) {} })
+                    KhaataSecondaryButton("Back", onClick = { viewingId = null })
                 }
             }
             else -> {
-                Text("Projects", style = MaterialTheme.typography.headlineMedium)
-                Text("Manage each site separately.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Button(onClick = { creating = true }) { Text("Add project") }
-                OutlinedTextField(query, { query = it }, label = { Text("Search projects") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = !showArchived, onClick = { showArchived = false }, label = { Text("Current") })
-                    FilterChip(selected = showArchived, onClick = { showArchived = true }, label = { Text("Archived") })
+                KhaataPageHeader("Projects", "Manage each site separately.")
+                Spacer(Modifier.height(4.dp))
+                KhaataSearchField(query, { query = it })
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FilterChip(selected = !showArchived, onClick = { showArchived = false }, label = { Text("Current") },
+                        shape = RoundedCornerShape(12.dp), colors = FilterChipDefaults.filterChipColors(selectedContainerColor = KhaataPaleGreen, selectedLabelColor = KhaataDeepGreen),
+                        border = FilterChipDefaults.filterChipBorder(enabled = true, selected = !showArchived, borderColor = KhaataBorder, selectedBorderColor = KhaataPaleGreen))
+                    FilterChip(selected = showArchived, onClick = { showArchived = true }, label = { Text("Archived") },
+                        shape = RoundedCornerShape(12.dp), colors = FilterChipDefaults.filterChipColors(selectedContainerColor = KhaataPaleGreen, selectedLabelColor = KhaataDeepGreen),
+                        border = FilterChipDefaults.filterChipBorder(enabled = true, selected = showArchived, borderColor = KhaataBorder, selectedBorderColor = KhaataPaleGreen))
                 }
+                KhaataPrimaryButton("+  Add project", onClick = { creating = true }, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(4.dp))
                 val filtered = projects.filter { (it.status == "Archived") == showArchived && (it.name.contains(query, true) || it.location.contains(query, true) || it.clientName.contains(query, true)) }
-                if (filtered.isEmpty()) Text("No projects found.")
+                if (filtered.isEmpty()) Text("No projects found.", color = KhaataSecondaryText, style = MaterialTheme.typography.bodyMedium)
                 filtered.forEach { project ->
-                    Card(Modifier.fillMaxWidth().clickable { viewingId = project.id }) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(project.name, style = MaterialTheme.typography.titleMedium)
-                            if (project.location.isNotBlank()) Text(project.location)
-                            Text(project.status, color = MaterialTheme.colorScheme.primary)
+                    Surface(onClick = { viewingId = project.id }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
+                        color = Color.White, border = BorderStroke(1.dp, KhaataBorder)) {
+                        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Surface(shape = RoundedCornerShape(14.dp), color = KhaataPaleGreen, modifier = Modifier.size(48.dp).clearAndSetSemantics {}) {
+                                Box(contentAlignment = Alignment.Center) { Text(project.name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium, color = KhaataDeepGreen) }
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(project.name, style = MaterialTheme.typography.titleMedium, color = KhaataInk)
+                                if (project.location.isNotBlank()) Text(project.location, style = MaterialTheme.typography.bodyMedium, color = KhaataSecondaryText)
+                            }
+                            KhaataStatusBadge(project.status)
                         }
                     }
                 }
             }
         }
     }
-}
-
-@Composable private fun Detail(label: String, value: String) {
-    if (value.isNotBlank()) Column { Text(label, style = MaterialTheme.typography.labelMedium); Text(value) }
 }
 
 @Composable
@@ -137,8 +174,7 @@ private fun ProjectForm(original: ProjectEntity?, saving: Boolean, onCancel: () 
 private fun ProjectPhotos(projectId: Long, repository: ProjectRepository, addPhoto: (Long, android.net.Uri) -> Unit) {
     val photos by remember(projectId) { repository.observePhotos(projectId) }.collectAsStateWithLifecycle(initialValue = emptyList())
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) addPhoto(projectId, uri) }
-    Text("Project photos", style = MaterialTheme.typography.titleMedium)
-    OutlinedButton(onClick = { picker.launch("image/*") }) { Text("Add photo") }
+    KhaataSecondaryButton("Add photo", onClick = { picker.launch("image/*") })
     photos.forEach { photo ->
         val bitmap = remember(photo.id) {
             val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
