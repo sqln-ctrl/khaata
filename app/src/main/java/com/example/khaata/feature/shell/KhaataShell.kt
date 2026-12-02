@@ -56,10 +56,16 @@ fun KhaataShell(state: ShellState, projectRepository: ProjectRepository, workerR
                     NavigationBarItem(
                         selected = destination == item,
                         onClick = {
-                            if (state == ShellState.Ready) navController.navigate(item.route) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
+                            if (state == ShellState.Ready) {
+                                if (item == Destination.Home) {
+                                    navController.popBackStack(Destination.Home.route, inclusive = false)
+                                } else {
+                                    navController.navigate(item.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                }
                             }
                         },
                         icon = { Text(when (item) {
