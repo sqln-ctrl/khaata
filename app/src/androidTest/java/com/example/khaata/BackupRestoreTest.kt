@@ -70,6 +70,25 @@ class BackupRestoreTest {
         } finally { db.close(); photo.delete(); backup.delete(); receiptSource.delete() }
     }
 
+    @Test fun ownerDetailsRestoreWhileStaffCredentialsStayOnDevice() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, KhaataDatabase::class.java).build()
+        val backup = File(context.cacheDir, "owner-${UUID.randomUUID()}.zip")
+        try {
+            db.appMetadataDao().insertIfAbsent(AppMetadataEntity(createdAtEpochMillis = 1, ownerName = "Owner", businessName = "Builder", ownerPhone = "123"))
+            db.staffAccessDao().insert(StaffAccessEntity(name = "Staff", salt = byteArrayOf(1), digest = byteArrayOf(2)))
+            val repository = BackupRepository(context, db)
+            repository.export(Uri.fromFile(backup))
+            db.appMetadataDao().updateOwner("Changed", "", "")
+            db.staffAccessDao().insert(StaffAccessEntity(name = "Added later", salt = byteArrayOf(3), digest = byteArrayOf(4)))
+            repository.restore(Uri.fromFile(backup))
+            assertEquals("Owner", db.appMetadataDao().get()?.ownerName)
+            assertEquals("Builder", db.appMetadataDao().get()?.businessName)
+            assertEquals("123", db.appMetadataDao().get()?.ownerPhone)
+            assertEquals(2, db.staffAccessDao().observe().first().size)
+        } finally { db.close(); backup.delete() }
+    }
+
     @Test fun invalidBackupDoesNotChangeExistingRecords() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, KhaataDatabase::class.java).build()

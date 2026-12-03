@@ -2,6 +2,10 @@ package com.example.khaata
 
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Build
+import androidx.compose.runtime.mutableStateOf
+import com.example.khaata.core.security.BiometricGate
+import com.example.khaata.feature.lock.LockMode
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -16,6 +20,9 @@ import com.example.khaata.feature.lock.LockViewModel
 
 class MainActivity : ComponentActivity() {
     private lateinit var lockViewModel: LockViewModel
+    private var biometricGate: BiometricGate? = null
+    private val biometricConfigured = mutableStateOf(false)
+    private val biometricMessage = mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -27,15 +34,57 @@ class MainActivity : ComponentActivity() {
         lockViewModel = ViewModelProvider(this, viewModelFactory {
             initializer { LockViewModel(container.pinRepository) }
         })[LockViewModel::class.java]
+        if (Build.VERSION.SDK_INT >= 28) {
+            biometricGate = BiometricGate(this)
+            biometricConfigured.value = biometricGate?.isConfigured() == true
+        }
         setContent {
             KhaataTheme {
-                KhaataRoot(lockViewModel, container.foundationRepository, container.projectRepository, container.workerRepository, container.attendanceRepository, container.workerCashRepository, container.wagePaymentAllocationRepository, container.wageSettlementRepository, container.backupRepository, container.financeRepository)
+                KhaataRoot(lockViewModel, container.foundationRepository, container.projectRepository, container.workerRepository, container.attendanceRepository, container.workerCashRepository, container.wagePaymentAllocationRepository, container.wageSettlementRepository, container.backupRepository, container.financeRepository, container.staffAccessRepository,
+                    biometricAvailable = biometricGate != null, biometricConfigured = biometricConfigured.value,
+                    biometricMessage = biometricMessage.value,
+                    onBiometricSetup = { setupBiometric() }, onBiometricDisable = { disableBiometric() },
+                    onBiometricUnlock = { authenticateBiometric(false) }, onBiometricReset = { authenticateBiometric(true) })
             }
         }
     }
 
+    private fun setupBiometric() {
+        val token = lockViewModel.sessionToken()
+        if (!lockViewModel.isSession(token, LockMode.Unlocked)) return
+        biometricMessage.value = null
+        if (Build.VERSION.SDK_INT >= 28) biometricGate?.setup(
+            stillAuthorized = { lockViewModel.isSession(token, LockMode.Unlocked) },
+            complete = { error ->
+                biometricConfigured.value = biometricGate?.isConfigured() == true
+                biometricMessage.value = error ?: "Biometric access enabled."
+            })
+    }
+
+    private fun disableBiometric() {
+        val token = lockViewModel.sessionToken()
+        if (!lockViewModel.isSession(token, LockMode.Unlocked)) return
+        if (Build.VERSION.SDK_INT >= 28) runCatching { biometricGate?.disable() }
+            .onSuccess { biometricConfigured.value = false; biometricMessage.value = "Biometric access disabled." }
+            .onFailure { biometricMessage.value = "Could not disable biometric access." }
+    }
+
+    private fun authenticateBiometric(reset: Boolean) {
+        val token = lockViewModel.sessionToken()
+        if (!lockViewModel.isSession(token, LockMode.Unlock)) return
+        biometricMessage.value = null
+        if (Build.VERSION.SDK_INT >= 28) biometricGate?.authenticate(
+            if (reset) "Authenticate to reset your PIN" else "Unlock Khaata",
+            stillAuthorized = { lockViewModel.isSession(token, LockMode.Unlock) },
+            complete = { success ->
+                if (success) lockViewModel.biometricAuthenticated(token, reset)
+                else if (lockViewModel.isSession(token, LockMode.Unlock)) biometricMessage.value = "Biometric authentication failed or is unavailable. Use your PIN."
+            })
+    }
+
     override fun onStop() {
         // Rotation retains the in-memory session; backgrounding and process death do not.
+        if (Build.VERSION.SDK_INT >= 28) biometricGate?.cancel()
         if (!isChangingConfigurations) lockViewModel.lock()
         super.onStop()
     }

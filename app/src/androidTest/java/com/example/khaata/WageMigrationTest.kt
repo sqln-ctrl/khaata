@@ -35,7 +35,7 @@ class WageMigrationTest {
                 db.execSQL("INSERT INTO projects (id, name, location, clientName, clientContact, budgetMinor, contractMinor, startDate, endDate, description, notes, status) VALUES (1, 'Site', '', '', '', NULL, NULL, '', '', '', '', 'Pending')")
                 db.version = 4
             }
-            val db = Room.databaseBuilder(context, KhaataDatabase::class.java, name).addMigrations(KhaataDatabase.MIGRATION_4_5, KhaataDatabase.MIGRATION_5_6, KhaataDatabase.MIGRATION_6_7, KhaataDatabase.MIGRATION_7_8, KhaataDatabase.MIGRATION_8_9).allowMainThreadQueries().build()
+            val db = Room.databaseBuilder(context, KhaataDatabase::class.java, name).addMigrations(KhaataDatabase.MIGRATION_4_5, KhaataDatabase.MIGRATION_5_6, KhaataDatabase.MIGRATION_6_7, KhaataDatabase.MIGRATION_7_8, KhaataDatabase.MIGRATION_8_9, KhaataDatabase.MIGRATION_9_10, KhaataDatabase.MIGRATION_10_11).allowMainThreadQueries().build()
             try {
                 db.openHelper.writableDatabase.query("SELECT name FROM projects WHERE id = 1").use { cursor ->
                     assertTrue(cursor.moveToFirst())

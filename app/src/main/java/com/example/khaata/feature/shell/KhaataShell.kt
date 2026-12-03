@@ -33,6 +33,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -48,7 +50,7 @@ import com.example.khaata.core.designsystem.KhaataDeepGreen
 import com.example.khaata.core.designsystem.KhaataPaleGreen
 
 @Composable
-fun KhaataShell(state: ShellState, projectRepository: ProjectRepository, workerRepository: com.example.khaata.data.repository.WorkerRepository, attendanceRepository: com.example.khaata.data.repository.AttendanceRepository, workerCashRepository: com.example.khaata.data.repository.WorkerCashRepository, wagePaymentAllocationRepository: com.example.khaata.data.repository.WagePaymentAllocationRepository, wageSettlementRepository: com.example.khaata.data.repository.WageSettlementRepository, backupState: com.example.khaata.feature.backup.BackupState, financeViewModel: com.example.khaata.feature.finance.FinanceViewModel, onReceipt: () -> Unit, onCamera: () -> Unit, onExport: () -> Unit, onRestore: () -> Unit, onClearBackup: () -> Unit, onRetry: () -> Unit, onLock: () -> Unit) {
+fun KhaataShell(state: ShellState, projectRepository: ProjectRepository, workerRepository: com.example.khaata.data.repository.WorkerRepository, attendanceRepository: com.example.khaata.data.repository.AttendanceRepository, workerCashRepository: com.example.khaata.data.repository.WorkerCashRepository, wagePaymentAllocationRepository: com.example.khaata.data.repository.WagePaymentAllocationRepository, wageSettlementRepository: com.example.khaata.data.repository.WageSettlementRepository, backupState: com.example.khaata.feature.backup.BackupState, financeViewModel: com.example.khaata.feature.finance.FinanceViewModel, onReceipt: () -> Unit, onCamera: () -> Unit, onExport: () -> Unit, onRestore: () -> Unit, onClearBackup: () -> Unit, onRetry: () -> Unit, onLock: () -> Unit, biometricAvailable: Boolean, biometricConfigured: Boolean, biometricMessage: String?, onBiometricSetup: () -> Unit, onBiometricDisable: () -> Unit, foundationRepository: com.example.khaata.data.repository.FoundationRepository, staffAccessRepository: com.example.khaata.data.repository.StaffAccessRepository, onChangePin: () -> Unit) {
     val financeDraft by financeViewModel.draft.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     var requestedProjectId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -92,9 +94,16 @@ fun KhaataShell(state: ShellState, projectRepository: ProjectRepository, workerR
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.app_name), color = KhaataDeepGreen,
                     style = MaterialTheme.typography.headlineLarge)
-                TextButton(onClick = onLock, modifier = Modifier.testTag("lock_now")) {
-                    Text(stringResource(R.string.lock_app))
+                androidx.compose.material3.IconButton(onClick = { navController.navigate(Destination.Settings.route) { launchSingleTop = true } }, modifier = Modifier.testTag("open_settings")) {
+                    Text("?", modifier = Modifier.semantics { contentDescription = "Settings" }, color = KhaataDeepGreen, style = MaterialTheme.typography.headlineSmall)
                 }
+            }
+            if (destination == Destination.Backup && biometricAvailable) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (biometricConfigured) "Biometric access enabled" else "Biometric access", modifier = Modifier.weight(1f))
+                    TextButton(onClick = if (biometricConfigured) onBiometricDisable else onBiometricSetup) { Text(if (biometricConfigured) "Disable" else "Enable") }
+                }
+                if (biometricMessage != null) Text(biometricMessage, modifier = Modifier.padding(horizontal = 22.dp), style = MaterialTheme.typography.bodySmall)
             }
             if (destination != Destination.Backup && (backupState.busy || backupState.pending != null || backupState.message != null)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 8.dp),
@@ -123,13 +132,15 @@ fun KhaataShell(state: ShellState, projectRepository: ProjectRepository, workerR
                     Destination.entries.forEach { target ->
                         composable(target.route) {
                             when (target) {
-                                Destination.Home -> com.example.khaata.feature.dashboard.DashboardScreen(financeViewModel, workerCashRepository,
+                                Destination.Home -> com.example.khaata.feature.dashboard.DashboardScreen(financeViewModel, workerCashRepository, workerRepository,
                                     onProject = { id -> requestedProjectId = id; navController.navigate(Destination.Projects.route) { launchSingleTop = true } },
                                     onNavigate = { navController.navigate(it.route) })
                                 Destination.Projects -> ProjectsScreen(projectRepository, requestedProjectId) { requestedProjectId = null }
                                 Destination.Workers -> com.example.khaata.feature.workers.WorkersScreen(workerRepository, projectRepository)
+                                Destination.Reports -> com.example.khaata.feature.reports.ReportsScreen(financeViewModel, attendanceRepository, workerRepository, projectRepository, workerCashRepository, wagePaymentAllocationRepository, wageSettlementRepository)
                                 Destination.Attendance -> com.example.khaata.feature.attendance.AttendanceScreen(attendanceRepository, workerRepository, projectRepository, wageSettlementRepository)
                                 Destination.Finance -> com.example.khaata.feature.finance.FinanceScreen(financeViewModel, onReceipt, onCamera)
+                                Destination.Settings -> com.example.khaata.feature.settings.SettingsScreen(foundationRepository, staffAccessRepository, onChangePin, onLock, biometricAvailable, biometricConfigured, biometricMessage, onBiometricSetup, onBiometricDisable)
                                 Destination.Backup -> com.example.khaata.feature.backup.BackupScreen(backupState, onExport, onRestore, onClearBackup)
                                 Destination.Wages -> com.example.khaata.feature.wages.WageReviewScreen(attendanceRepository, workerRepository, projectRepository, workerCashRepository, wagePaymentAllocationRepository, wageSettlementRepository)
                                 else -> FeaturePlaceholder(target, onBack = { navController.popBackStack() })
