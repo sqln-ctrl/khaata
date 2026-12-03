@@ -17,7 +17,7 @@
     <string name="save_pin">Save PIN</string>
     <string name="unlock">Unlock</string>
     <string name="choose_different_pin">Choose a different PIN</string>
-    <string name="pin_recovery_note">Keep your PIN safe. PIN recovery is not available in this version.</string>
+    <string name="pin_recovery_note">Keep your PIN safe. Biometric recovery requires biometric access to be enabled beforehand.</string>
     <string name="lock_storage_error_title">Unable to access your PIN</string>
     <string name="lock_storage_error">Your secure PIN storage could not be opened. Access remains locked. Try again; do not clear app data if you need to keep your records.</string>
     <string name="retry">Try again</string>
@@ -46,4 +46,5 @@
     <string name="back">Back</string>
     <string name="lock_app">Lock app</string>
     <string name="database_error">Local storage could not be opened. Your records have not been reset. Please try again.</string>
+    <string name="settings">Settings</string>
 </resources>
