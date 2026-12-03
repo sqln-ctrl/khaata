@@ -30,7 +30,7 @@ class BackupRepository(private val context: Context, private val database: Khaat
                 val hashes = JSONObject()
                 database.runInTransaction {
                     val sql = database.openHelper.readableDatabase
-                    val data = JSONObject().put("format", 1).put("schema", 9)
+                    val data = JSONObject().put("format", 1).put("schema", 11)
                     val all = JSONObject()
                     val photos = linkedSetOf<String>()
                     val financePhotos = linkedSetOf<String>()
@@ -110,7 +110,7 @@ class BackupRepository(private val context: Context, private val database: Khaat
             require(hashes.keys().asSequence().toSet() == actual.keys && actual.containsKey("data.json")) { "Backup is incomplete" }
             actual.forEach { (name, hash) -> require(hashes.getString(name) == hash) { "Backup integrity check failed" } }
             val payload = JSONObject(File(staging, "data.json").readText(Charsets.UTF_8))
-            require(payload.getInt("format") == 1 && payload.getInt("schema") in 7..9) { "Incompatible backup version" }
+            require(payload.getInt("format") == 1 && payload.getInt("schema") in 7..11) { "Incompatible backup version" }
             val rows = payload.getJSONObject("tables")
             if (payload.getInt("schema") == 7) {
                 require(rows.keys().asSequence().toSet() == tables.dropLast(3).toSet())
@@ -119,6 +119,10 @@ class BackupRepository(private val context: Context, private val database: Khaat
             if (payload.getInt("schema") < 9) {
                 val projects = rows.getJSONArray("projects")
                 for (i in 0 until projects.length()) projects.getJSONObject(i).put("progressPercent", 0).put("currentStage", "")
+            }
+            if (payload.getInt("schema") < 10) {
+                val metadata = rows.getJSONArray("app_metadata")
+                for (i in 0 until metadata.length()) metadata.getJSONObject(i).put("ownerName", "").put("businessName", "").put("ownerPhone", "")
             }
             require(rows.keys().asSequence().toSet() == tables.toSet()) { "Backup tables are incompatible" }
             val photos = rows.getJSONArray("project_photos")

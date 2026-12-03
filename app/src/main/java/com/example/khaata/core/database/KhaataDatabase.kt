@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [AppMetadataEntity::class, ProjectEntity::class, ProjectPhotoEntity::class, WorkerEntity::class, WorkerAssignmentEntity::class, WorkerRateEntity::class, AttendanceEntity::class, WorkerCashEntity::class, WagePaymentAllocationEntity::class, WageSettlementEntity::class, AdvanceAllocationEntity::class, WageAdjustmentEntity::class, FinanceTransactionEntity::class, FinancePhotoEntity::class, LaborPostingEntity::class], version = 9, exportSchema = true)
+@Database(entities = [AppMetadataEntity::class, ProjectEntity::class, ProjectPhotoEntity::class, WorkerEntity::class, WorkerAssignmentEntity::class, WorkerRateEntity::class, AttendanceEntity::class, WorkerCashEntity::class, WagePaymentAllocationEntity::class, WageSettlementEntity::class, AdvanceAllocationEntity::class, WageAdjustmentEntity::class, FinanceTransactionEntity::class, FinancePhotoEntity::class, LaborPostingEntity::class, StaffAccessEntity::class], version = 11, exportSchema = true)
 abstract class KhaataDatabase : RoomDatabase() {
     abstract fun appMetadataDao(): AppMetadataDao
     abstract fun projectDao(): ProjectDao
@@ -17,6 +17,7 @@ abstract class KhaataDatabase : RoomDatabase() {
     abstract fun wagePaymentAllocationDao(): WagePaymentAllocationDao
     abstract fun wageSettlementDao(): WageSettlementDao
     abstract fun financeDao(): FinanceDao
+    abstract fun staffAccessDao(): StaffAccessDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -88,11 +89,23 @@ abstract class KhaataDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE `projects` ADD COLUMN `currentStage` TEXT NOT NULL DEFAULT ''")
             }
         }
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `app_metadata` ADD COLUMN `ownerName` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `app_metadata` ADD COLUMN `businessName` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `app_metadata` ADD COLUMN `ownerPhone` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `staff_access` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `salt` BLOB NOT NULL, `digest` BLOB NOT NULL)")
+            }
+        }
         fun create(context: Context): KhaataDatabase = Room.databaseBuilder(
             context.applicationContext,
             KhaataDatabase::class.java,
             "khaata.db",
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9).addCallback(object : RoomDatabase.Callback() {
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11).addCallback(object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TRIGGER IF NOT EXISTS `one_active_assignment_per_worker` BEFORE INSERT ON `worker_assignments` WHEN NEW.`endedAt` IS NULL AND EXISTS (SELECT 1 FROM `worker_assignments` WHERE `workerId` = NEW.`workerId` AND `endedAt` IS NULL) BEGIN SELECT RAISE(ABORT, 'worker already assigned'); END")
             }
