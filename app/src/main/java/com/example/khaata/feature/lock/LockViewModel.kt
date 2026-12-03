@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 enum class LockMode { Loading, Create, Confirm, Unlock, Unlocked, StorageError }
-enum class PinError { TooShort, Mismatch, Incorrect }
+enum class PinError { TooShort, Mismatch, Incorrect, AlreadyUsed }
 
 data class LockUiState(
     val mode: LockMode = LockMode.Loading,
@@ -22,6 +22,7 @@ data class LockUiState(
     val busy: Boolean = false,
     val retrySeconds: Int = 0,
     val error: PinError? = null,
+    val changingPin: Boolean = false,
 )
 
 class LockViewModel(private val repository: PinRepository) : ViewModel() {
@@ -33,6 +34,25 @@ class LockViewModel(private val repository: PinRepository) : ViewModel() {
     private var operation: Job? = null
     private var countdown: Job? = null
     private var generation = 0
+    private var biometricReset = false
+    private var pinChange = false
+    fun beginPinChange() {
+        if (state.value.mode != LockMode.Unlocked) return
+        generation++
+        clearSecrets()
+        pinChange = true
+        mutableState.value = LockUiState(LockMode.Unlock, changingPin = true)
+    }
+    fun sessionToken(): Int = generation
+    fun isSession(token: Int, mode: LockMode): Boolean = generation == token && state.value.mode == mode && !state.value.busy
+
+    fun biometricAuthenticated(token: Int, reset: Boolean) {
+        if (!isSession(token, LockMode.Unlock)) return
+        clearSecrets()
+        countdown?.cancel()
+        biometricReset = reset
+        mutableState.value = LockUiState(if (reset) LockMode.Create else LockMode.Unlocked)
+    }
 
     init { lock() }
 
@@ -54,7 +74,7 @@ class LockViewModel(private val repository: PinRepository) : ViewModel() {
     fun startOver() {
         if (state.value.mode != LockMode.Confirm || state.value.busy) return
         clearSecrets()
-        mutableState.value = LockUiState(LockMode.Create)
+        mutableState.value = LockUiState(LockMode.Create, changingPin = state.value.changingPin)
     }
 
     fun submit() {
@@ -68,7 +88,7 @@ class LockViewModel(private val repository: PinRepository) : ViewModel() {
             firstPin.fill('\u0000')
             firstPin = digits.copyOf()
             replaceDigits(CharArray(0))
-            mutableState.value = LockUiState(LockMode.Confirm)
+            mutableState.value = LockUiState(LockMode.Confirm, changingPin = current.changingPin)
             return
         }
         if (current.mode == LockMode.Confirm && !digits.contentEquals(firstPin)) {
@@ -83,20 +103,29 @@ class LockViewModel(private val repository: PinRepository) : ViewModel() {
         operation = viewModelScope.launch {
             try {
                 val result = if (current.mode == LockMode.Confirm) {
-                    repository.enroll(submitted)
+                    if (biometricReset) repository.resetAfterBiometric(submitted) else repository.enroll(submitted)
+                    biometricReset = false
                     UnlockResult.Unlocked
                 } else repository.unlock(submitted)
                 // A completion from before backgrounding can never unlock the new session.
                 if (requestGeneration != generation) return@launch
                 when (result) {
-                    UnlockResult.Unlocked -> mutableState.value = LockUiState(LockMode.Unlocked)
+                    UnlockResult.Unlocked -> {
+                        if (current.mode == LockMode.Unlock && pinChange) {
+                            pinChange = false
+                            biometricReset = true
+                            mutableState.value = LockUiState(LockMode.Create, changingPin = true)
+                        } else mutableState.value = LockUiState(LockMode.Unlocked)
+                    }
                     is UnlockResult.Rejected -> {
-                        mutableState.value = LockUiState(LockMode.Unlock, error = PinError.Incorrect)
+                        mutableState.value = LockUiState(LockMode.Unlock, error = PinError.Incorrect, changingPin = current.changingPin)
                         startCountdown(result.retryAfterMillis)
                     }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (_: com.example.khaata.data.repository.PinAlreadyUsedException) {
+                if (requestGeneration == generation) mutableState.value = LockUiState(LockMode.Create, error = PinError.AlreadyUsed, changingPin = current.changingPin)
             } catch (_: Exception) {
                 if (requestGeneration == generation) {
                     mutableState.value = LockUiState(LockMode.StorageError)
@@ -110,6 +139,8 @@ class LockViewModel(private val repository: PinRepository) : ViewModel() {
     /** Cold starts and leaving the foreground always require authentication again. */
     fun lock() {
         generation++
+        biometricReset = false
+        pinChange = false
         operation?.cancel()
         countdown?.cancel()
         clearSecrets()

@@ -45,6 +45,10 @@ fun LockScreen(
     onSubmit: () -> Unit,
     onStartOver: () -> Unit,
     onRetry: () -> Unit,
+    biometricConfigured: Boolean,
+    biometricMessage: String?,
+    onBiometricUnlock: () -> Unit,
+    onBiometricReset: () -> Unit,
 ) {
     BackHandler(state.mode == LockMode.Confirm && !state.busy, onStartOver)
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { insets ->
@@ -69,7 +73,7 @@ fun LockScreen(
                     }
                     LockMode.Unlocked -> Unit
                     else -> {
-                        Text(stringResource(when (state.mode) {
+                        Text(if (state.changingPin && state.mode == LockMode.Unlock) "Enter current PIN" else stringResource(when (state.mode) {
                             LockMode.Create -> R.string.create_pin
                             LockMode.Confirm -> R.string.confirm_pin
                             else -> R.string.unlock_khaata
@@ -93,6 +97,7 @@ fun LockScreen(
                             state.error == PinError.TooShort -> stringResource(R.string.pin_too_short)
                             state.error == PinError.Mismatch -> stringResource(R.string.pin_mismatch)
                             state.error == PinError.Incorrect -> stringResource(R.string.pin_incorrect)
+                            state.error == PinError.AlreadyUsed -> "That PIN is already used by staff. Choose another."
                             else -> ""
                         }
                         Text(message, modifier = Modifier.height(48.dp).semantics { liveRegion = LiveRegionMode.Polite },
@@ -134,6 +139,11 @@ fun LockScreen(
                                 Text(stringResource(R.string.choose_different_pin))
                             }
                         }
+                        if (state.mode == LockMode.Unlock && biometricConfigured && !state.changingPin) {
+                            TextButton(onClick = onBiometricUnlock, enabled = !state.busy) { Text("Unlock with biometrics") }
+                            TextButton(onClick = onBiometricReset, enabled = !state.busy) { Text("Reset PIN with biometrics") }
+                        }
+                        if (biometricMessage != null) Text(biometricMessage, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
                         Text(stringResource(R.string.pin_recovery_note), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                     }

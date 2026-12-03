@@ -10,6 +10,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+class PinAlreadyUsedException : IllegalArgumentException()
+
 sealed interface PinStatus {
     data object SetupRequired : PinStatus
     data class Locked(val retryAfterMillis: Long = 0) : PinStatus
@@ -25,6 +27,8 @@ interface PinRepository {
     /** Takes ownership of the supplied array and clears it, including on failure. */
     suspend fun enroll(pin: CharArray)
     suspend fun unlock(pin: CharArray): UnlockResult
+    suspend fun pinInUse(pin: CharArray): Boolean = false
+    suspend fun resetAfterBiometric(pin: CharArray)
 }
 
 class OfflinePinRepository(
@@ -32,6 +36,7 @@ class OfflinePinRepository(
     private val hasher: PinHasher,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val nowMillis: () -> Long = System::currentTimeMillis,
+    private val staffCredentials: suspend () -> List<com.example.khaata.core.database.StaffAccessEntity> = { emptyList() },
 ) : PinRepository {
     private val mutex = Mutex()
 
@@ -61,7 +66,8 @@ class OfflinePinRepository(
                 val record = checkNotNull(store.read()) { "PIN is not configured" }
                 val remaining = remainingDelay(record)
                 if (remaining > 0) return@withLock UnlockResult.Rejected(remaining)
-                if (PinPolicy.isValid(pin) && hasher.matches(pin, record.verifier)) {
+                val matches = PinPolicy.isValid(pin) && (hasher.matches(pin, record.verifier) || staffCredentials().any { staff -> hasher.matches(pin, com.example.khaata.core.security.PinVerifier(staff.salt, staff.digest)) })
+                if (matches) {
                     // Persist reset before granting access. Failed storage writes fail closed.
                     store.write(PinRecord(record.verifier))
                     UnlockResult.Unlocked
@@ -75,6 +81,26 @@ class OfflinePinRepository(
         }
     } finally {
         pin.fill('\u0000')
+    }
+
+    override suspend fun pinInUse(pin: CharArray): Boolean = withContext(dispatcher) {
+        mutex.withLock {
+            val record = checkNotNull(store.read())
+            hasher.matches(pin, record.verifier) || staffCredentials().any { hasher.matches(pin, com.example.khaata.core.security.PinVerifier(it.salt, it.digest)) }
+        }
+    }
+
+    override suspend fun resetAfterBiometric(pin: CharArray) {
+        try {
+            withContext(dispatcher) {
+                mutex.withLock {
+                    require(PinPolicy.isValid(pin))
+                    checkNotNull(store.read()) { "PIN is not configured" }
+                    if (staffCredentials().any { hasher.matches(pin, com.example.khaata.core.security.PinVerifier(it.salt, it.digest)) }) throw PinAlreadyUsedException()
+                    store.write(PinRecord(hasher.create(pin)))
+                }
+            }
+        } finally { pin.fill('\u0000') }
     }
 
     private fun remainingDelay(record: PinRecord): Long =
