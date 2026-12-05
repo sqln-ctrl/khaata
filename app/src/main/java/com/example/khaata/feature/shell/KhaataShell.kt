@@ -95,7 +95,7 @@ fun KhaataShell(state: ShellState, projectRepository: ProjectRepository, workerR
                 Text(stringResource(R.string.app_name), color = KhaataDeepGreen,
                     style = MaterialTheme.typography.headlineLarge)
                 androidx.compose.material3.IconButton(onClick = { navController.navigate(Destination.Settings.route) { launchSingleTop = true } }, modifier = Modifier.testTag("open_settings")) {
-                    Text("?", modifier = Modifier.semantics { contentDescription = "Settings" }, color = KhaataDeepGreen, style = MaterialTheme.typography.headlineSmall)
+                    androidx.compose.material3.Icon(painter = androidx.compose.ui.res.painterResource(com.example.khaata.R.drawable.ic_settings), contentDescription = "Settings", tint = KhaataDeepGreen)
                 }
             }
             if (destination == Destination.Backup && biometricAvailable) {
