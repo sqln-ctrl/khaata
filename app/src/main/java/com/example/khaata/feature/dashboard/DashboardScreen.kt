@@ -13,6 +13,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import com.example.khaata.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -70,9 +72,9 @@ fun DashboardScreen(finance: FinanceViewModel, cashRepository: WorkerCashReposit
             if (items.any { it.hasUnposted }) Text("Some earned labor has not been posted to project costs.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             Text("Quick actions", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                QuickAction("Attendance", "?", Modifier.weight(1f)) { onNavigate(Destination.Attendance) }
-                QuickAction("Add expense", "+", Modifier.weight(1f)) { onNavigate(Destination.Finance) }
-                QuickAction("Weekly wages", "?", Modifier.weight(1f)) { onNavigate(Destination.Wages) }
+                QuickAction("Attendance", R.drawable.ic_attendance, Modifier.weight(1f)) { onNavigate(Destination.Attendance) }
+                QuickAction("Add expense", null, Modifier.weight(1f)) { onNavigate(Destination.Finance) }
+                QuickAction("Weekly wages", R.drawable.ic_wages, Modifier.weight(1f)) { onNavigate(Destination.Wages) }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Your projects", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -97,17 +99,18 @@ fun DashboardScreen(finance: FinanceViewModel, cashRepository: WorkerCashReposit
             var showDetails by remember { mutableStateOf(false) }
             TextButton(onClick = { showDetails = !showDetails }) { Text(if (showDetails) "Hide financial overview" else "Financial overview") }
             if (showDetails) KhaataSectionCard("Active project overview") {
-                KhaataInfoRow("Posted labor", amount(total(items.map { it.labor })))
-                KhaataInfoRow("Other expenses", amount(total(items.map { it.other })))
-                KhaataInfoRow("Client payments", amount(total(items.map { it.received })))
-                KhaataInfoRow("Client balances", amount(receivable))
-                KhaataInfoRow("Expense budget", if (items.all { it.project.budgetMinor != null }) amount(total(items.map { it.project.budgetMinor!! })) else "Not set for all projects")
-                KhaataInfoRow("Estimated profit", if (items.all { it.profit != null }) amount(total(items.map { it.profit!! })) else "Not set for all projects")
-                KhaataInfoRow("Worker balances due", amount(total(items.map { it.workerDue })))
-                KhaataInfoRow("Worker credit / advances", amount(total(items.map { it.workerCredit })))
+                FinancialTableRow("Category", "Amount", header = true)
+                FinancialTableRow("Total project costs", amount(costs))
+                FinancialTableRow("Posted labor", amount(total(items.map { it.labor })))
+                FinancialTableRow("Other expenses", amount(total(items.map { it.other })))
+                FinancialTableRow("Client payments", amount(total(items.map { it.received })))
+                FinancialTableRow("Client balances", amount(receivable))
+                FinancialTableRow("Expense budget", if (items.all { it.project.budgetMinor != null }) amount(total(items.map { it.project.budgetMinor!! })) else "Not set for all projects")
+                FinancialTableRow("Estimated profit", if (items.all { it.profit != null }) amount(total(items.map { it.profit!! })) else "Not set for all projects")
+                FinancialTableRow("Worker balances due", amount(total(items.map { it.workerDue })))
+                FinancialTableRow("Worker credit / advances", amount(total(items.map { it.workerCredit })))
             }
         }
-        TextButton(onClick = { onNavigate(Destination.Backup) }) { Text("Backup & restore") }
         Spacer(Modifier.height(4.dp))
     }
 }
@@ -118,11 +121,23 @@ private fun SummaryStat(value: String, label: String) {
 }
 
 @Composable
-private fun QuickAction(label: String, symbol: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun QuickAction(label: String, icon: Int?, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Surface(onClick = onClick, modifier = modifier.height(95.dp), color = Color.White, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, KhaataBorder)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Box(Modifier.size(32.dp).background(KhaataPaleGreen, CircleShape), contentAlignment = Alignment.Center) { Text(symbol, color = KhaataActionGreen, fontSize = 20.sp) }
+            Box(Modifier.size(32.dp).background(KhaataPaleGreen, CircleShape), contentAlignment = Alignment.Center) { if (icon != null) Icon(painterResource(icon), contentDescription = null, tint = KhaataActionGreen) else Text("+", color = KhaataActionGreen, fontSize = 20.sp) }
             Text(label, color = KhaataInk, style = MaterialTheme.typography.labelMedium, maxLines = 2)
         }
     }
+}
+
+@Composable
+private fun FinancialTableRow(label: String, value: String, header: Boolean = false) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, modifier = Modifier.weight(1f), fontWeight = if (header) FontWeight.Bold else FontWeight.Normal, style = MaterialTheme.typography.bodyMedium)
+        Text(value, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End, fontWeight = if (header) FontWeight.Bold else FontWeight.Normal, style = MaterialTheme.typography.bodyMedium)
+    }
+    HorizontalDivider(color = KhaataBorder)
 }
