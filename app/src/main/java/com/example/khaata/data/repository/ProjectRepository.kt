@@ -17,8 +17,10 @@ interface ProjectRepository {
     suspend fun addPhoto(projectId: Long, uri: Uri)
     fun photoFile(name: String): File
     suspend fun save(project: ProjectEntity)
+    suspend fun deleteIfUnreferenced(id: Long): Boolean
 }
 class OfflineProjectRepository(private val dao: ProjectDao, private val context: Context) : ProjectRepository {
+    override suspend fun deleteIfUnreferenced(id: Long) = dao.deleteIfUnreferenced(id) == 1
     override fun observePhotos(projectId: Long) = dao.observePhotos(projectId)
     override fun photoFile(name: String) = File(context.filesDir, "project_photos/$name")
     override suspend fun addPhoto(projectId: Long, uri: Uri) = withContext(Dispatchers.IO) {
