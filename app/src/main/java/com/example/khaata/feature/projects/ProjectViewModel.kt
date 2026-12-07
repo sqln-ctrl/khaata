@@ -19,6 +19,26 @@ class ProjectViewModel(private val repository: ProjectRepository) : ViewModel() 
     val projects = repository.observeProjects().catch { error.value = "Could not load projects." }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val saving = MutableStateFlow(false)
+    val message = MutableStateFlow<String?>(null)
+
+    fun delete(project: ProjectEntity, done: () -> Unit) {
+        if (saving.value) return
+        saving.value = true
+        error.value = null
+        message.value = null
+        viewModelScope.launch {
+            try {
+                if (repository.deleteIfUnreferenced(project.id)) {
+                    message.value = "Project deleted."
+                } else {
+                    error.value = "This project has linked records or photos and cannot be deleted. Archive it to preserve its history."
+                }
+                done()
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { error.value = "Could not delete the project. Please try again." }
+            finally { saving.value = false }
+        }
+    }
 
     fun addPhoto(projectId: Long, uri: android.net.Uri) {
         viewModelScope.launch {

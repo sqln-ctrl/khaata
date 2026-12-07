@@ -35,6 +35,8 @@ fun ProjectsScreen(repository: ProjectRepository, openProjectId: Long? = null, o
     val projects by vm.projects.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
     val saving by vm.saving.collectAsStateWithLifecycle()
+    val message by vm.message.collectAsStateWithLifecycle()
+    var deleting by remember { mutableStateOf<ProjectEntity?>(null) }
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var viewingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var creating by rememberSaveable { mutableStateOf(false) }
@@ -49,6 +51,7 @@ fun ProjectsScreen(repository: ProjectRepository, openProjectId: Long? = null, o
     val selected = projects.find { it.id == (editingId ?: viewingId) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error)
+        message?.let { Text(it, color = KhaataActionGreen) }
         when {
             creating || editingId != null -> {
                 if (creating || selected != null) ProjectForm(selected.takeUnless { creating }, saving,
@@ -124,11 +127,16 @@ fun ProjectsScreen(repository: ProjectRepository, openProjectId: Long? = null, o
                                 if (project.location.isNotBlank()) Text(project.location, style = MaterialTheme.typography.bodyMedium, color = KhaataSecondaryText)
                             }
                             KhaataStatusBadge(project.status)
+                            DeleteIconButton("Delete project ${project.name}", enabled = !saving) { deleting = project }
                         }
                     }
                 }
             }
         }
+    }
+    deleting?.let { project ->
+        DeleteConfirmationDialog("Delete project?", "Delete ${project.name}? This cannot be undone. Projects with linked records or photos cannot be deleted.",
+            enabled = !saving, onCancel = { deleting = null }, onDelete = { vm.delete(project) { deleting = null } })
     }
 }
 
