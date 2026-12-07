@@ -57,8 +57,10 @@ fun WorkersScreen(repository: WorkerRepository, projectsRepository: ProjectRepos
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(worker.name, style = MaterialTheme.typography.titleMedium, color = KhaataInk)
-                        Text(listOfNotNull(worker.trade.takeIf { it.isNotBlank() }, "PKR ${moneyText(worker.dailyRateMinor)} / day").joinToString(" ? "), style = MaterialTheme.typography.bodyMedium, color = KhaataSecondaryText)
-                        Text(if (worker.archived) "Archived" else projectName, style = MaterialTheme.typography.bodySmall, color = KhaataSecondaryText)
+                        Text("Skill: ${worker.trade.ifBlank { "Not specified" }}", style = MaterialTheme.typography.bodyMedium, color = KhaataSecondaryText)
+                        Text("Wage: PKR ${moneyText(worker.dailyRateMinor)} / day", style = MaterialTheme.typography.bodyMedium, color = KhaataSecondaryText)
+                        Text("Project: $projectName", style = MaterialTheme.typography.bodyMedium, color = KhaataSecondaryText)
+                        if (worker.archived) Text("Archived", style = MaterialTheme.typography.bodySmall, color = KhaataSecondaryText)
                     }
                     Text("Edit", style = MaterialTheme.typography.labelLarge, color = KhaataActionGreen)
                 }
