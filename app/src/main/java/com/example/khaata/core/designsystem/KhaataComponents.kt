@@ -7,12 +7,28 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+
+@Composable
+fun DeleteIconButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(48.dp)) {
+        Icon(Icons.Outlined.DeleteOutline, contentDescription = label, tint = Color(0xFFAA4A4A), modifier = Modifier.size(22.dp))
+    }
+}
+
+@Composable
+fun DeleteConfirmationDialog(title: String, message: String, enabled: Boolean, onCancel: () -> Unit, onDelete: () -> Unit) {
+    AlertDialog(onDismissRequest = { if (enabled) onCancel() }, title = { Text(title) }, text = { Text(message) },
+        confirmButton = { TextButton(onClick = onDelete, enabled = enabled) { Text("Delete", color = Color(0xFFAA4A4A)) } },
+        dismissButton = { TextButton(onClick = onCancel, enabled = enabled) { Text("Cancel") } })
+}
 
 /** Shared visual building blocks for project and worker forms. */
 @Composable
