@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.ui.res.painterResource
+import com.example.khaata.R
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun DeleteIconButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
     IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(48.dp)) {
-        Icon(Icons.Outlined.DeleteOutline, contentDescription = label, tint = Color(0xFFAA4A4A), modifier = Modifier.size(22.dp))
+        Icon(painterResource(R.drawable.ic_delete_outline), contentDescription = label, tint = Color(0xFFAA4A4A), modifier = Modifier.size(22.dp))
     }
 }
 
