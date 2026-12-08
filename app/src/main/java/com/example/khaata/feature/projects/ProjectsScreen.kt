@@ -28,6 +28,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.khaata.core.database.ProjectEntity
 import com.example.khaata.data.repository.ProjectRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun ProjectsScreen(repository: ProjectRepository, openProjectId: Long? = null, onProjectOpened: () -> Unit = {}) {
@@ -92,7 +94,7 @@ fun ProjectsScreen(repository: ProjectRepository, openProjectId: Long? = null, o
                         KhaataInfoRow("Notes", project.notes)
                     }
                 }
-                KhaataSectionCard("Project photos") { ProjectPhotos(project.id, repository, vm::addPhoto) }
+                KhaataSectionCard("Project photos") { ProjectPhotos(project.id, repository, vm::addPhoto, saving, vm::deletePhoto) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     KhaataPrimaryButton("Edit", onClick = { editingId = project.id }, modifier = Modifier.weight(1f))
                     if (project.status == "Completed") KhaataSecondaryButton("Archive", enabled = !saving, onClick = { vm.save(project.copy(status = "Archived")) {} })
@@ -198,19 +200,30 @@ private fun ProjectForm(original: ProjectEntity?, saving: Boolean, onCancel: () 
 }
 
 @Composable
-private fun ProjectPhotos(projectId: Long, repository: ProjectRepository, addPhoto: (Long, android.net.Uri) -> Unit) {
+private fun ProjectPhotos(projectId: Long, repository: ProjectRepository, addPhoto: (Long, android.net.Uri) -> Unit, saving: Boolean, deletePhoto: (Long, () -> Unit) -> Unit) {
     val photos by remember(projectId) { repository.observePhotos(projectId) }.collectAsStateWithLifecycle(initialValue = emptyList())
+    var deletingId by remember { mutableStateOf<Long?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) addPhoto(projectId, uri) }
     KhaataSecondaryButton("Add photo", onClick = { picker.launch("image/*") })
     photos.forEach { photo ->
-        val bitmap = remember(photo.id) {
-            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(repository.photoFile(photo.fileName).path, options)
-            var sample = 1
-            while (options.outWidth / sample > 1200 || options.outHeight / sample > 1200) sample *= 2
-            BitmapFactory.decodeFile(repository.photoFile(photo.fileName).path, BitmapFactory.Options().apply { inSampleSize = sample })
+        val photoResult by produceState<Pair<Boolean, android.graphics.Bitmap?>>(false to null, photo.id, photo.fileName) {
+            val bitmap = withContext(Dispatchers.IO) {
+                val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(repository.photoFile(photo.fileName).path, options)
+                var sample = 1
+                while (options.outWidth / sample > 1200 || options.outHeight / sample > 1200) sample *= 2
+                BitmapFactory.decodeFile(repository.photoFile(photo.fileName).path, BitmapFactory.Options().apply { inSampleSize = sample })
+            }
+            value = true to bitmap
         }
-        if (bitmap != null) Image(bitmap.asImageBitmap(), contentDescription = "Project photo", modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp))
-        else Text("Photo unavailable", color = MaterialTheme.colorScheme.error)
+        photoResult.second?.let { Image(it.asImageBitmap(), contentDescription = "Project photo", modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp)) }
+        if (photoResult.first && photoResult.second == null) Text("Photo unavailable", color = MaterialTheme.colorScheme.error)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            DeleteIconButton("Delete project photo", enabled = !saving) { deletingId = photo.id }
+        }
+    }
+    deletingId?.let { id ->
+        DeleteConfirmationDialog("Delete photo?", "Delete this project photo? This cannot be undone.",
+            enabled = !saving, onCancel = { deletingId = null }, onDelete = { deletePhoto(id) { deletingId = null } })
     }
 }

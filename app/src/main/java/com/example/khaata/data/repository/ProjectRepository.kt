@@ -15,11 +15,21 @@ interface ProjectRepository {
     fun observeProjects(): Flow<List<ProjectEntity>>
     fun observePhotos(projectId: Long): Flow<List<ProjectPhotoEntity>>
     suspend fun addPhoto(projectId: Long, uri: Uri)
+    suspend fun deletePhoto(id: Long): Boolean
     fun photoFile(name: String): File
     suspend fun save(project: ProjectEntity)
     suspend fun deleteIfUnreferenced(id: Long): Boolean
 }
 class OfflineProjectRepository(private val dao: ProjectDao, private val context: Context) : ProjectRepository {
+    override suspend fun deletePhoto(id: Long): Boolean = withContext(Dispatchers.IO) {
+        val (name, unreferenced) = dao.removePhoto(id)
+        if (!unreferenced) return@withContext true
+        // Only app-owned files directly inside the project photo directory may be removed.
+        val directory = File(context.filesDir, "project_photos").canonicalFile
+        val file = File(directory, name).canonicalFile
+        if (file.parentFile != directory) return@withContext false
+        !file.exists() || file.delete()
+    }
     override suspend fun deleteIfUnreferenced(id: Long) = dao.deleteIfUnreferenced(id) == 1
     override fun observePhotos(projectId: Long) = dao.observePhotos(projectId)
     override fun photoFile(name: String) = File(context.filesDir, "project_photos/$name")

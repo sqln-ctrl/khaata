@@ -21,6 +21,23 @@ class ProjectViewModel(private val repository: ProjectRepository) : ViewModel() 
     val saving = MutableStateFlow(false)
     val message = MutableStateFlow<String?>(null)
 
+    fun deletePhoto(id: Long, done: () -> Unit) {
+        if (saving.value) return
+        saving.value = true
+        error.value = null
+        message.value = null
+        viewModelScope.launch {
+            try {
+                val cleaned = repository.deletePhoto(id)
+                if (cleaned) message.value = "Photo deleted."
+                else message.value = "Photo removed, but its stored file could not be cleaned up."
+                done()
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { error.value = "Could not delete the photo. Please try again." }
+            finally { saving.value = false }
+        }
+    }
+
     fun delete(project: ProjectEntity, done: () -> Unit) {
         if (saving.value) return
         saving.value = true

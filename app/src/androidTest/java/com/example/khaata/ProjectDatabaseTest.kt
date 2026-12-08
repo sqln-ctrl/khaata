@@ -14,6 +14,20 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ProjectDatabaseTest {
+    @Test fun removingPhotoPreservesOtherReferences() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), KhaataDatabase::class.java).build()
+        try {
+            val dao = db.projectDao()
+            val project = dao.insert(ProjectEntity(name = "Site"))
+            dao.insertPhoto(ProjectPhotoEntity(projectId = project, fileName = "shared"))
+            dao.insertPhoto(ProjectPhotoEntity(projectId = project, fileName = "shared"))
+            val photos = dao.observePhotos(project).first()
+            assertEquals("shared" to false, dao.removePhoto(photos[0].id))
+            assertEquals(1, dao.observePhotos(project).first().size)
+            assertEquals("shared" to true, dao.removePhoto(photos[1].id))
+            assertTrue(dao.observePhotos(project).first().isEmpty())
+        } finally { db.close() }
+    }
     @Test fun deletingProjectRequiresNoLinkedRecordsOrPhotos() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), KhaataDatabase::class.java).build()
         try {

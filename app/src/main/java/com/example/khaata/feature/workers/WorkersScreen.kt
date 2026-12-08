@@ -35,6 +35,8 @@ fun WorkersScreen(repository: WorkerRepository, projectsRepository: ProjectRepos
     val projects by vm.projects.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
     val saving by vm.saving.collectAsStateWithLifecycle()
+    val message by vm.message.collectAsStateWithLifecycle()
+    var deleting by remember { mutableStateOf<WorkerEntity?>(null) }
     var editing by remember { mutableStateOf<WorkerEntity?>(null) }
     var formOpen by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -42,6 +44,7 @@ fun WorkersScreen(repository: WorkerRepository, projectsRepository: ProjectRepos
         Spacer(Modifier.height(4.dp))
         KhaataPrimaryButton("+  Add worker", onClick = { editing = null; formOpen = true }, modifier = Modifier.fillMaxWidth())
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        message?.let { Text(it, color = KhaataActionGreen) }
         if (workers.isEmpty()) Text("No workers yet.", color = KhaataSecondaryText, style = MaterialTheme.typography.bodyMedium)
         workers.forEach { worker ->
             val assignment = assignments.firstOrNull { it.workerId == worker.id && it.endedAt == null }
@@ -63,9 +66,14 @@ fun WorkersScreen(repository: WorkerRepository, projectsRepository: ProjectRepos
                         if (worker.archived) Text("Archived", style = MaterialTheme.typography.bodySmall, color = KhaataSecondaryText)
                     }
                     Text("Edit", style = MaterialTheme.typography.labelLarge, color = KhaataActionGreen)
+                    DeleteIconButton("Delete worker ${worker.name}", enabled = !saving) { deleting = worker }
                 }
             }
         }
+    }
+    deleting?.let { worker ->
+        DeleteConfirmationDialog("Delete worker?", "Delete ${worker.name}? This cannot be undone. Workers with project or labor history must be archived instead.",
+            enabled = !saving, onCancel = { deleting = null }, onDelete = { vm.delete(worker) { deleting = null } })
     }
     if (formOpen) {
         key(editing?.id) {

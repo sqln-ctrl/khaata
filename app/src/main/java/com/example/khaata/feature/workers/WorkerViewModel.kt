@@ -15,6 +15,22 @@ class WorkerViewModel(private val workersRepository: WorkerRepository, projectsR
     val projects = projectsRepository.observeProjects().catch { error.value = "Could not load projects." }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val error = MutableStateFlow<String?>(null)
     val saving = MutableStateFlow(false)
+    val message = MutableStateFlow<String?>(null)
+    fun delete(worker: WorkerEntity, done: () -> Unit) {
+        if (saving.value) return
+        saving.value = true
+        error.value = null
+        message.value = null
+        viewModelScope.launch {
+            try {
+                if (workersRepository.deleteIfNoHistory(worker.id)) message.value = "Worker deleted."
+                else error.value = "This worker has project or labor history. Archive the worker to preserve it."
+                done()
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { error.value = "Could not delete the worker. Please try again." }
+            finally { saving.value = false }
+        }
+    }
     fun save(worker: WorkerEntity, projectId: Long?, done: () -> Unit) {
         if (saving.value) return
         saving.value = true
