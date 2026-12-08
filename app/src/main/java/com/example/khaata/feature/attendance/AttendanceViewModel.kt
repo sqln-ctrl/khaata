@@ -3,6 +3,7 @@
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.khaata.data.repository.*
+import com.example.khaata.core.database.AttendanceChange
 import com.example.khaata.feature.projects.parseMoney
 import com.example.khaata.feature.projects.validDate
 import kotlinx.coroutines.CancellationException
@@ -16,6 +17,19 @@ import java.util.Locale
 class AttendanceViewModel(private val repository: AttendanceRepository, workersRepository: WorkerRepository, projectsRepository: ProjectRepository, settlementsRepository: WageSettlementRepository) : ViewModel() {
     val error = MutableStateFlow<String?>(null)
     val saving = MutableStateFlow(false)
+    val message = MutableStateFlow<String?>(null)
+    fun saveRoster(projectId: Long, date: String, changes: List<AttendanceChange>, reviewed: Boolean, done: () -> Unit) {
+        if (!validDate(date) || date.isBlank()) { error.value = "Enter a valid date in YYYY-MM-DD format."; return }
+        if (changes.isEmpty()) { error.value = "Select attendance to save."; return }
+        if (saving.value) return
+        saving.value = true; error.value = null; message.value = null
+        viewModelScope.launch {
+            try { repository.saveRoster(projectId, date, changes, reviewed); message.value = "Attendance saved."; done() }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { error.value = "Could not save attendance. Records may have changed or require settlement review; reload and try again." }
+            finally { saving.value = false }
+        }
+    }
     val settlements = settlementsRepository.observeSettlements().catch { error.value = "Could not load settlements." }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val entries = repository.observeAttendance().catch { error.value = "Could not load attendance." }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val workers = workersRepository.observeWorkers().catch { error.value = "Could not load workers." }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())

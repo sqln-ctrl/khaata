@@ -3,8 +3,22 @@ package com.example.khaata.core.database
 import androidx.room.*
 import kotlinx.coroutines.flow.Flow
 
+data class AttendanceChange(val workerId: Long, val status: String, val expectedId: Long?, val expectedStatus: String?, val expectedHalf: Long?)
+
 @Dao
 abstract class AttendanceDao {
+    @Transaction open suspend fun saveRoster(projectId: Long, date: String, start: Long, end: Long, changes: List<AttendanceChange>, reviewed: Boolean) {
+        require(changes.isNotEmpty() && changes.map { it.workerId }.distinct().size == changes.size)
+        for (change in changes) {
+            require(change.status == "Present" || change.status == "Absent")
+            val old = find(change.workerId, projectId, date)
+            check(old?.id == change.expectedId && old?.status == change.expectedStatus && old?.halfDayMinor == change.expectedHalf) { "Attendance changed; reload and try again" }
+            if (settlementForDate(change.workerId, projectId, date) != null) {
+                check(reviewed) { "Settled attendance requires review" }
+                saveReviewed(change.workerId, projectId, date, start, end, change.status, null, change.expectedStatus, change.expectedHalf)
+            } else save(change.workerId, projectId, date, start, end, change.status, null)
+        }
+    }
     @Query("SELECT * FROM attendance ORDER BY date DESC, id DESC") abstract fun observeAll(): Flow<List<AttendanceEntity>>
     @Query("SELECT * FROM attendance WHERE workerId = :workerId AND projectId = :projectId AND date = :date") abstract suspend fun find(workerId: Long, projectId: Long, date: String): AttendanceEntity?
     @Query("SELECT COUNT(*) FROM worker_assignments WHERE workerId = :workerId AND projectId = :projectId AND startedAt < :end AND (endedAt IS NULL OR endedAt > :start)") abstract suspend fun assignedDuring(workerId: Long, projectId: Long, start: Long, end: Long): Int
