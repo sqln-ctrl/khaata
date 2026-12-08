@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import com.example.khaata.core.security.BiometricGate
 import com.example.khaata.feature.lock.LockMode
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -30,10 +31,18 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
         )
-        val container = (application as KhaataApplication).container
-        lockViewModel = ViewModelProvider(this, viewModelFactory {
+        val app = application as KhaataApplication
+        val container = app.container
+        lockViewModel = ViewModelProvider(app, viewModelFactory {
             initializer { LockViewModel(container.pinRepository) }
         })[LockViewModel::class.java]
+        // Navigation and dialog callbacks are registered later and get the first chance to handle Back.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                lockViewModel.lock()
+                finish()
+            }
+        })
         if (Build.VERSION.SDK_INT >= 28) {
             biometricGate = BiometricGate(this)
             biometricConfigured.value = biometricGate?.isConfigured() == true
@@ -82,10 +91,8 @@ class MainActivity : ComponentActivity() {
             })
     }
 
-    override fun onStop() {
-        // Rotation retains the in-memory session; backgrounding and process death do not.
+    override fun onDestroy() {
         if (Build.VERSION.SDK_INT >= 28) biometricGate?.cancel()
-        if (!isChangingConfigurations) lockViewModel.lock()
-        super.onStop()
+        super.onDestroy()
     }
 }

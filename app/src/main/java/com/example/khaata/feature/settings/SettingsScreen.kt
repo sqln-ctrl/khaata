@@ -72,7 +72,7 @@ fun SettingsScreen(repository: FoundationRepository, staffRepository: StaffAcces
                 OutlinedTextField(staffPin, { if (it.length <= PinPolicy.MAX_LENGTH && it.all(Char::isDigit)) staffPin = it }, label = { Text("Staff PIN") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
                 OutlinedTextField(staffPinConfirm, { if (it.length <= PinPolicy.MAX_LENGTH && it.all(Char::isDigit)) staffPinConfirm = it }, label = { Text("Confirm PIN") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
                 KhaataPrimaryButton("Add staff", enabled = !saving, onClick = {
-                    if (staffName.isBlank() || staffPin.length < PinPolicy.MIN_LENGTH || staffPin != staffPinConfirm) message = "Enter a name and matching 6?12 digit PINs."
+                    if (staffName.isBlank() || !PinPolicy.isValid(staffPin.toCharArray()) || staffPin != staffPinConfirm) message = "Enter a name and matching 4-digit PINs."
                     else {
                         val pin = staffPin.toCharArray(); staffPin = ""; staffPinConfirm = ""; saving = true; message = null
                         scope.launch {

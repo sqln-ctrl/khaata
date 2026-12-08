@@ -3,6 +3,11 @@
 import com.example.khaata.data.repository.PinRepository
 import com.example.khaata.data.repository.PinStatus
 import com.example.khaata.data.repository.UnlockResult
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -39,19 +44,40 @@ class BiometricRecoveryTest {
         assertEquals(LockMode.Unlock, vm.state.value.mode)
     }
 
+    @Test fun sessionSurvivesOwnerReuseButNotExplicitLockOrNewProcess() = runTest(dispatcher) {
+        val repository = FakeRepository()
+        val owner = object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() }
+        val factory = viewModelFactory { initializer { LockViewModel(repository) } }
+        val first = ViewModelProvider(owner, factory)[LockViewModel::class.java]
+        advanceUntilIdle()
+        first.biometricAuthenticated(first.sessionToken(), false)
+        val recreated = ViewModelProvider(owner, factory)[LockViewModel::class.java]
+        assertSame(first, recreated)
+        assertEquals(LockMode.Unlocked, recreated.state.value.mode)
+        recreated.lock()
+        advanceUntilIdle()
+        assertEquals(LockMode.Unlock, first.state.value.mode)
+        val newOwner = object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() }
+        val newProcess = ViewModelProvider(newOwner, factory)[LockViewModel::class.java]
+        advanceUntilIdle()
+        assertEquals(LockMode.Unlock, newProcess.state.value.mode)
+        owner.viewModelStore.clear()
+        newOwner.viewModelStore.clear()
+    }
+
     @Test fun recoveryRequiresConfirmedNewPin() = runTest(dispatcher) {
         val repository = FakeRepository()
         val vm = LockViewModel(repository)
         advanceUntilIdle()
         vm.biometricAuthenticated(vm.sessionToken(), true)
         assertEquals(LockMode.Create, vm.state.value.mode)
-        "123456".forEach(vm::digit)
+        "1234".forEach(vm::digit)
         vm.submit()
         assertEquals(LockMode.Confirm, vm.state.value.mode)
-        "654321".forEach(vm::digit)
+        "4321".forEach(vm::digit)
         vm.submit()
         assertEquals(0, repository.resets)
-        "123456".forEach(vm::digit)
+        "1234".forEach(vm::digit)
         vm.submit()
         advanceUntilIdle()
         assertEquals(1, repository.resets)
@@ -69,8 +95,8 @@ class BiometricRecoveryTest {
         "123456".forEach(vm::digit); vm.submit(); advanceUntilIdle()
         assertEquals(LockMode.Create, vm.state.value.mode)
         assertEquals(0, repository.resets)
-        "234567".forEach(vm::digit); vm.submit()
-        "234567".forEach(vm::digit); vm.submit(); advanceUntilIdle()
+        "2345".forEach(vm::digit); vm.submit()
+        "2345".forEach(vm::digit); vm.submit(); advanceUntilIdle()
         assertEquals(1, repository.resets)
         assertEquals(LockMode.Unlocked, vm.state.value.mode)
     }

@@ -78,14 +78,14 @@ fun LockScreen(
                             LockMode.Confirm -> R.string.confirm_pin
                             else -> R.string.unlock_khaata
                         }), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.testTag("lock_title"))
-                        Text(stringResource(if (state.mode == LockMode.Confirm) R.string.confirm_pin_hint else R.string.pin_hint),
+                        Text(if (state.mode == LockMode.Unlock) "Enter your 4-digit PIN, or your existing PIN if it is longer." else stringResource(if (state.mode == LockMode.Confirm) R.string.confirm_pin_hint else R.string.pin_hint),
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         val countDescription = stringResource(R.string.pin_digit_count, state.digitCount)
                         Row(
                             Modifier.height(32.dp).clearAndSetSemantics { contentDescription = countDescription },
                             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            repeat(maxOf(6, state.digitCount)) { index ->
+                            repeat(maxOf(4, state.digitCount)) { index ->
                                 Box(Modifier.size(12.dp).background(
                                     if (index < state.digitCount) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.outlineVariant, CircleShape))

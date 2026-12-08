@@ -59,7 +59,7 @@ class LockViewModel(private val repository: PinRepository) : ViewModel() {
     fun digit(value: Char) {
         val current = state.value
         if (current.mode !in inputModes || current.busy || current.retrySeconds > 0 ||
-            value !in '0'..'9' || digits.size == PinPolicy.MAX_LENGTH) return
+            value !in '0'..'9' || digits.size >= if (current.mode == LockMode.Unlock) PinPolicy.LEGACY_MAX_LENGTH else PinPolicy.MAX_LENGTH) return
         replaceDigits(digits + value)
         mutableState.value = current.copy(digitCount = digits.size, error = null)
     }
@@ -80,7 +80,7 @@ class LockViewModel(private val repository: PinRepository) : ViewModel() {
     fun submit() {
         val current = state.value
         if (current.mode !in inputModes || current.busy || current.retrySeconds > 0) return
-        if (!PinPolicy.isValid(digits)) {
+        if (!(if (current.mode == LockMode.Unlock) PinPolicy.isValidForUnlock(digits) else PinPolicy.isValid(digits))) {
             mutableState.value = current.copy(error = PinError.TooShort)
             return
         }
@@ -107,7 +107,7 @@ class LockViewModel(private val repository: PinRepository) : ViewModel() {
                     biometricReset = false
                     UnlockResult.Unlocked
                 } else repository.unlock(submitted)
-                // A completion from before backgrounding can never unlock the new session.
+                // An operation from an ended session cannot unlock a later session.
                 if (requestGeneration != generation) return@launch
                 when (result) {
                     UnlockResult.Unlocked -> {
@@ -136,7 +136,7 @@ class LockViewModel(private val repository: PinRepository) : ViewModel() {
         }
     }
 
-    /** Cold starts and leaving the foreground always require authentication again. */
+    /** Explicitly end the current session and require authentication again. */
     fun lock() {
         generation++
         biometricReset = false

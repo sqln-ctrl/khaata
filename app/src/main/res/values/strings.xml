@@ -4,12 +4,12 @@
     <string name="create_pin">Create your PIN</string>
     <string name="confirm_pin">Confirm your PIN</string>
     <string name="unlock_khaata">Unlock Khaata</string>
-    <string name="pin_hint">Use 6–12 digits.</string>
+    <string name="pin_hint">Use exactly 4 digits.</string>
     <string name="confirm_pin_hint">Enter the same PIN again.</string>
     <string name="pin_digit_count">%1$d PIN digits entered</string>
     <string name="checking_pin">Securing your access…</string>
     <string name="pin_retry_delay">Try again in %1$d seconds.</string>
-    <string name="pin_too_short">Enter at least 6 digits.</string>
+    <string name="pin_too_short">Enter a valid PIN.</string>
     <string name="pin_mismatch">PINs do not match. Try again.</string>
     <string name="pin_incorrect">Incorrect PIN. Please try again.</string>
     <string name="delete_digit">Delete</string>

@@ -66,7 +66,7 @@ class OfflinePinRepository(
                 val record = checkNotNull(store.read()) { "PIN is not configured" }
                 val remaining = remainingDelay(record)
                 if (remaining > 0) return@withLock UnlockResult.Rejected(remaining)
-                val matches = PinPolicy.isValid(pin) && (hasher.matches(pin, record.verifier) || staffCredentials().any { staff -> hasher.matches(pin, com.example.khaata.core.security.PinVerifier(staff.salt, staff.digest)) })
+                val matches = PinPolicy.isValidForUnlock(pin) && (hasher.matches(pin, record.verifier) || staffCredentials().any { staff -> hasher.matches(pin, com.example.khaata.core.security.PinVerifier(staff.salt, staff.digest)) })
                 if (matches) {
                     // Persist reset before granting access. Failed storage writes fail closed.
                     store.write(PinRecord(record.verifier))
