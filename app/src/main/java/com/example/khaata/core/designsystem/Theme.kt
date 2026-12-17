@@ -21,13 +21,13 @@ private val KhaataColors = lightColorScheme(
     onTertiary = KhaataInk,
     background = KhaataBackground,
     onBackground = KhaataInk,
-    surface = Color.White,
+    surface = KhaataSheet,
     onSurface = KhaataInk,
-    surfaceVariant = KhaataPaleGreen,
+    surfaceVariant = Color(0xFFEBE6DA),
     onSurfaceVariant = KhaataSecondaryText,
-    outline = KhaataSecondaryText,
+    outline = KhaataStrongBorder,
     outlineVariant = KhaataBorder,
-    error = Color(0xFFBA1A1A),
+    error = Color(0xFFA33A29),
 )
 
 @Composable
@@ -37,9 +37,9 @@ fun KhaataTheme(content: @Composable () -> Unit) {
         colorScheme = KhaataColors,
         typography = KhaataTypography,
         shapes = Shapes(
-            small = RoundedCornerShape(12.dp),
-            medium = RoundedCornerShape(16.dp),
-            large = RoundedCornerShape(18.dp),
+            small = RoundedCornerShape(3.dp),
+            medium = RoundedCornerShape(6.dp),
+            large = RoundedCornerShape(6.dp),
         ),
         content = content,
     )

@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.khaata.core.designsystem.*
@@ -58,9 +59,11 @@ fun FinanceScreen(vm: FinanceViewModel, onReceipt: () -> Unit, onCamera: () -> U
                     if (visible.isEmpty()) Text("No transactions found.", color = KhaataSecondaryText)
                     visible.forEach { item ->
                         HorizontalDivider(color = KhaataBorder)
-                        Text(item.kind, style = MaterialTheme.typography.titleSmall, color = KhaataDeepGreen)
-                        KhaataInfoRow("Amount", "PKR ${moneyText(item.amountMinor)}", emphasized = true)
-                        KhaataInfoRow("Date", item.date)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(item.kind, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = KhaataDeepGreen)
+                            Text("PKR ${moneyText(item.amountMinor)}", modifier = Modifier.weight(1f), textAlign = TextAlign.End, style = MaterialTheme.typography.titleSmall, color = KhaataInk)
+                        }
+                        Text(item.date, style = MaterialTheme.typography.labelMedium, color = KhaataSecondaryText)
                         KhaataInfoRow("Category", item.category)
                         KhaataInfoRow("Reference", item.reference)
                         KhaataInfoRow("Description / notes", item.notes)
@@ -100,7 +103,7 @@ fun FinanceScreen(vm: FinanceViewModel, onReceipt: () -> Unit, onCamera: () -> U
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
     val item = draft
-    if (item != null) AlertDialog(onDismissRequest = { if (!saving) vm.draft.value = null }, containerColor = Color.White,
+    if (item != null) AlertDialog(onDismissRequest = { if (!saving) vm.draft.value = null }, containerColor = com.example.khaata.core.designsystem.KhaataSheet,
         title = { KhaataPageHeader(if (item.id == 0L) "Add ${item.kind.lowercase()}" else "Edit ${item.kind.lowercase()}") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {

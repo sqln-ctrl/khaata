@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.khaata.R
 import com.example.khaata.core.designsystem.KhaataDeepGreen
+import com.example.khaata.core.designsystem.ConstructionBackdrop
 
 @Composable
 fun LockScreen(
@@ -53,6 +54,7 @@ fun LockScreen(
     BackHandler(state.mode == LockMode.Confirm && !state.busy, onStartOver)
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { insets ->
         Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.Center) {
+            ConstructionBackdrop()
             Column(
                 Modifier.widthIn(max = 420.dp).fillMaxWidth()
                     .verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 24.dp),

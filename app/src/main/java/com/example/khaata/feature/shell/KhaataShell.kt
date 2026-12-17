@@ -1,6 +1,11 @@
 package com.example.khaata.feature.shell
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +23,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -61,8 +67,11 @@ fun KhaataShell(state: ShellState, projectRepository: ProjectRepository, workerR
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                 Destination.primary.forEach { item ->
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val hovered by interactionSource.collectIsHoveredAsState()
                     NavigationBarItem(
                         selected = destination == item,
+                        interactionSource = interactionSource,
                         onClick = {
                             if (state == ShellState.Ready) {
                                 if (item == Destination.Home) {
@@ -83,13 +92,22 @@ fun KhaataShell(state: ShellState, projectRepository: ProjectRepository, workerR
                             else -> "▥"
                         }, modifier = Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge) },
                         label = { Text(stringResource(item.title)) },
-                        modifier = Modifier.testTag("nav_${item.route}"),
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = com.example.khaata.core.designsystem.KhaataInk,
+                            selectedTextColor = com.example.khaata.core.designsystem.KhaataInk,
+                            indicatorColor = com.example.khaata.core.designsystem.KhaataGoldenStart,
+                            unselectedIconColor = if (hovered) com.example.khaata.core.designsystem.KhaataBurntOrange else com.example.khaata.core.designsystem.KhaataSecondaryText,
+                            unselectedTextColor = if (hovered) com.example.khaata.core.designsystem.KhaataBurntOrange else com.example.khaata.core.designsystem.KhaataSecondaryText,
+                        ),
+                        modifier = Modifier.background(if (hovered && destination != item) com.example.khaata.core.designsystem.KhaataGoldenStart else Color.Transparent, RoundedCornerShape(24.dp)).testTag("nav_${item.route}"),
                     )
                 }
             }
         },
     ) { insets ->
-        Column(Modifier.fillMaxSize().padding(insets)) {
+        Box(Modifier.fillMaxSize().padding(insets)) {
+        com.example.khaata.core.designsystem.ConstructionBackdrop()
+        Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.app_name), color = KhaataDeepGreen,
@@ -149,6 +167,7 @@ fun KhaataShell(state: ShellState, projectRepository: ProjectRepository, workerR
                     }
                 }
             }
+        }
         }
     }
 }

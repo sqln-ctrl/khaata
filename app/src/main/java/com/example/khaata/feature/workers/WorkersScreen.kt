@@ -50,9 +50,9 @@ fun WorkersScreen(repository: WorkerRepository, projectsRepository: ProjectRepos
             val assignment = assignments.firstOrNull { it.workerId == worker.id && it.endedAt == null }
             val projectName = projects.firstOrNull { it.id == assignment?.projectId }?.name ?: "Unassigned"
             Surface(onClick = { editing = worker; formOpen = true }, modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp), color = Color.White, border = BorderStroke(1.dp, KhaataBorder)) {
+                shape = RoundedCornerShape(6.dp), color = com.example.khaata.core.designsystem.KhaataSheet, border = BorderStroke(1.dp, KhaataBorder)) {
                 Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(shape = RoundedCornerShape(14.dp), color = KhaataPaleGreen,
+                    Surface(shape = RoundedCornerShape(6.dp), color = KhaataPaleGreen,
                         modifier = Modifier.size(48.dp).clearAndSetSemantics {}) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(worker.name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium, color = KhaataDeepGreen)
@@ -86,8 +86,8 @@ fun WorkersScreen(repository: WorkerRepository, projectsRepository: ProjectRepos
             var validation by remember { mutableStateOf<String?>(null) }
             AlertDialog(
                 onDismissRequest = { if (!saving) formOpen = false },
-                containerColor = Color.White,
-                shape = RoundedCornerShape(24.dp),
+                containerColor = com.example.khaata.core.designsystem.KhaataSheet,
+                shape = RoundedCornerShape(6.dp),
                 title = { KhaataPageHeader(if (editing == null) "Add worker" else "Edit worker", "Worker details and assignment") },
                 text = {
                     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -95,7 +95,7 @@ fun WorkersScreen(repository: WorkerRepository, projectsRepository: ProjectRepos
                         KhaataFormField(phone, { phone = it }, "Phone", keyboardType = KeyboardType.Phone)
                         KhaataFormField(trade, { trade = it }, "Trade / skill")
                         KhaataFormField(rate, { rate = it }, "Daily wage (PKR)", keyboardType = KeyboardType.Decimal)
-                        Surface(shape = RoundedCornerShape(14.dp), color = KhaataBackground, border = BorderStroke(1.dp, KhaataBorder),
+                        Surface(shape = RoundedCornerShape(6.dp), color = KhaataBackground, border = BorderStroke(1.dp, KhaataBorder),
                             modifier = Modifier.fillMaxWidth()) {
                             Row(Modifier.fillMaxWidth().toggleable(value = archived, role = Role.Checkbox, onValueChange = { archived = it; if (it) selected = null }).heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
@@ -110,8 +110,8 @@ fun WorkersScreen(repository: WorkerRepository, projectsRepository: ProjectRepos
                             Text("Project assignment", style = MaterialTheme.typography.titleSmall, color = KhaataDeepGreen)
                             Text("Select one project or leave unassigned.", style = MaterialTheme.typography.bodySmall, color = KhaataSecondaryText)
                             @Composable fun AssignmentOption(label: String, isSelected: Boolean, onSelect: () -> Unit) {
-                                Surface(modifier = Modifier.fillMaxWidth().selectable(selected = isSelected, role = Role.RadioButton, onClick = onSelect), shape = RoundedCornerShape(12.dp),
-                                    color = if (isSelected) KhaataPaleGreen else Color.White,
+                                Surface(modifier = Modifier.fillMaxWidth().selectable(selected = isSelected, role = Role.RadioButton, onClick = onSelect), shape = RoundedCornerShape(6.dp),
+                                    color = if (isSelected) KhaataPaleGreen else com.example.khaata.core.designsystem.KhaataSheet,
                                     border = BorderStroke(1.dp, if (isSelected) KhaataActionGreen else KhaataBorder)) {
                                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 8.dp, end = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                         RadioButton(selected = isSelected, onClick = null)

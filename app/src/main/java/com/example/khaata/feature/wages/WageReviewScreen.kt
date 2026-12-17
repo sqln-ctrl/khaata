@@ -105,7 +105,7 @@ fun WageReviewScreen(attendance: AttendanceRepository, workersRepository: Worker
                 KhaataSectionCard("Cash history") {
                     cash.filter { it.workerId == selectedWorker && it.projectId == selectedProject }.forEach { item ->
                         val allocated = allocations.filter { it.paymentId == item.id }.sumOf { it.amountMinor }
-                        Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), color = KhaataBackground, border = BorderStroke(1.dp, KhaataBorder)) {
+                        Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(6.dp), color = KhaataBackground, border = BorderStroke(1.dp, KhaataBorder)) {
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(item.kind, style = MaterialTheme.typography.titleSmall, color = KhaataDeepGreen)
                                 Text(item.date, style = MaterialTheme.typography.bodySmall, color = KhaataSecondaryText)
@@ -122,7 +122,7 @@ fun WageReviewScreen(attendance: AttendanceRepository, workersRepository: Worker
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
     if (confirmSettlement && workerId != null && projectId != null) {
-        AlertDialog(onDismissRequest = { if (!saving) confirmSettlement = false }, containerColor = Color.White, shape = RoundedCornerShape(24.dp),
+        AlertDialog(onDismissRequest = { if (!saving) confirmSettlement = false }, containerColor = com.example.khaata.core.designsystem.KhaataSheet, shape = RoundedCornerShape(6.dp),
             title = { KhaataPageHeader("Settle wage week?") },
             text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { Text("Outstanding advances from this project will be applied to earned wages. Attendance corrections will require review."); error?.let { Text(it, color = MaterialTheme.colorScheme.error) } } },
             confirmButton = { KhaataPrimaryButton("Settle", enabled = !saving, onClick = { vm.settle(workerId!!, projectId!!, date) { confirmSettlement = false } }) },
@@ -130,7 +130,7 @@ fun WageReviewScreen(attendance: AttendanceRepository, workersRepository: Worker
     }
     val paymentToAllocate = allocatingPaymentId
     if (paymentToAllocate != null) {
-        AlertDialog(onDismissRequest = { if (!saving) allocatingPaymentId = null }, containerColor = Color.White, shape = RoundedCornerShape(24.dp),
+        AlertDialog(onDismissRequest = { if (!saving) allocatingPaymentId = null }, containerColor = com.example.khaata.core.designsystem.KhaataSheet, shape = RoundedCornerShape(6.dp),
             title = { KhaataPageHeader("Allocate wage payment") }, text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Allocate to the wage week containing $date.", style = MaterialTheme.typography.bodyMedium, color = KhaataSecondaryText)
@@ -141,7 +141,7 @@ fun WageReviewScreen(attendance: AttendanceRepository, workersRepository: Worker
             dismissButton = { KhaataSecondaryButton("Cancel", enabled = !saving, onClick = { allocatingPaymentId = null }) })
     }
     if (recording && workerId != null && projectId != null) {
-        AlertDialog(onDismissRequest = { if (!saving) recording = false }, containerColor = Color.White, shape = RoundedCornerShape(24.dp),
+        AlertDialog(onDismissRequest = { if (!saving) recording = false }, containerColor = com.example.khaata.core.designsystem.KhaataSheet, shape = RoundedCornerShape(6.dp),
             title = { KhaataPageHeader("Record worker cash", "Choose a type, date and amount.") }, text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     listOf("Advance", "Wage payment").forEach { option -> KhaataChoiceRow(option, cashKind == option) { cashKind = option } }

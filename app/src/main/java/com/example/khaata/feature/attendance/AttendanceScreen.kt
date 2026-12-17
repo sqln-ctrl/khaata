@@ -59,13 +59,13 @@ fun AttendanceScreen(repository: AttendanceRepository, workersRepository: Worker
             visible.forEach { worker ->
                 val entry = entries.firstOrNull { it.workerId == worker.id && it.projectId == selectedProject && it.date == date }
                 val current = changes[worker.id]?.status ?: entry?.status
-                Surface(shape = RoundedCornerShape(16.dp), color = Color.White, border = BorderStroke(1.dp, KhaataBorder), modifier = Modifier.fillMaxWidth()) {
+                Surface(shape = RoundedCornerShape(6.dp), color = com.example.khaata.core.designsystem.KhaataSheet, border = BorderStroke(1.dp, KhaataBorder), modifier = Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) {
                             Text(worker.name, style = MaterialTheme.typography.titleMedium, color = KhaataInk)
                             if (entry?.status == "Half-day" && changes[worker.id] == null) Text("Recorded: Half-day (PKR ${moneyText(entry.halfDayMinor)})", style = MaterialTheme.typography.bodySmall, color = KhaataSecondaryText)
                         }
-                        listOf("Present" to Color(0xFF176B4F), "Absent" to Color(0xFFAD4343)).forEach { (option, color) ->
+                        listOf("Present" to Color(0xFF256B42), "Absent" to Color(0xFFA33A29)).forEach { (option, color) ->
                             val selected = current == option
                             OutlinedButton(onClick = {
                                 val previous = changes[worker.id]
@@ -74,8 +74,8 @@ fun AttendanceScreen(repository: AttendanceRepository, workersRepository: Worker
                                 else changes[worker.id] = AttendanceChange(worker.id, option, if (previous != null) previous.expectedId else entry?.id, baselineStatus, if (previous != null) previous.expectedHalf else entry?.halfDayMinor)
                                 vm.error.value = null; vm.message.value = null
                             }, enabled = !saving, modifier = Modifier.size(48.dp).semantics { role = Role.RadioButton; this.selected = selected; contentDescription = "$option for ${worker.name}" },
-                                shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(0.dp), border = BorderStroke(1.dp, color),
-                                colors = ButtonDefaults.outlinedButtonColors(containerColor = if (selected) color else Color.White, contentColor = if (selected) Color.White else color)) {
+                                shape = RoundedCornerShape(6.dp), contentPadding = PaddingValues(0.dp), border = BorderStroke(1.dp, color),
+                                colors = ButtonDefaults.outlinedButtonColors(containerColor = if (selected) color else com.example.khaata.core.designsystem.KhaataSheet, contentColor = if (selected) Color.White else color)) {
                                 Text(if (option == "Present") "P" else "A", style = MaterialTheme.typography.titleMedium)
                             }
                         }

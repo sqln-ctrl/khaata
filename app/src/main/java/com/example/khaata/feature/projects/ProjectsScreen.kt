@@ -107,10 +107,10 @@ fun ProjectsScreen(repository: ProjectRepository, openProjectId: Long? = null, o
                 KhaataSearchField(query, { query = it })
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     FilterChip(selected = !showArchived, onClick = { showArchived = false }, label = { Text("Current") },
-                        shape = RoundedCornerShape(12.dp), colors = FilterChipDefaults.filterChipColors(selectedContainerColor = KhaataPaleGreen, selectedLabelColor = KhaataDeepGreen),
+                        shape = RoundedCornerShape(6.dp), colors = FilterChipDefaults.filterChipColors(selectedContainerColor = KhaataPaleGreen, selectedLabelColor = KhaataDeepGreen),
                         border = FilterChipDefaults.filterChipBorder(enabled = true, selected = !showArchived, borderColor = KhaataBorder, selectedBorderColor = KhaataPaleGreen))
                     FilterChip(selected = showArchived, onClick = { showArchived = true }, label = { Text("Archived") },
-                        shape = RoundedCornerShape(12.dp), colors = FilterChipDefaults.filterChipColors(selectedContainerColor = KhaataPaleGreen, selectedLabelColor = KhaataDeepGreen),
+                        shape = RoundedCornerShape(6.dp), colors = FilterChipDefaults.filterChipColors(selectedContainerColor = KhaataPaleGreen, selectedLabelColor = KhaataDeepGreen),
                         border = FilterChipDefaults.filterChipBorder(enabled = true, selected = showArchived, borderColor = KhaataBorder, selectedBorderColor = KhaataPaleGreen))
                 }
                 KhaataPrimaryButton("+  Add project", onClick = { creating = true }, modifier = Modifier.fillMaxWidth())
@@ -118,10 +118,10 @@ fun ProjectsScreen(repository: ProjectRepository, openProjectId: Long? = null, o
                 val filtered = projects.filter { (it.status == "Archived") == showArchived && (it.name.contains(query, true) || it.location.contains(query, true) || it.clientName.contains(query, true)) }
                 if (filtered.isEmpty()) Text("No projects found.", color = KhaataSecondaryText, style = MaterialTheme.typography.bodyMedium)
                 filtered.forEach { project ->
-                    Surface(onClick = { viewingId = project.id }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
-                        color = Color.White, border = BorderStroke(1.dp, KhaataBorder)) {
+                    Surface(onClick = { viewingId = project.id }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(6.dp),
+                        color = com.example.khaata.core.designsystem.KhaataSheet, border = BorderStroke(1.dp, KhaataBorder)) {
                         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Surface(shape = RoundedCornerShape(14.dp), color = KhaataPaleGreen, modifier = Modifier.size(48.dp).clearAndSetSemantics {}) {
+                            Surface(shape = RoundedCornerShape(6.dp), color = KhaataPaleGreen, modifier = Modifier.size(48.dp).clearAndSetSemantics {}) {
                                 Box(contentAlignment = Alignment.Center) { Text(project.name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium, color = KhaataDeepGreen) }
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

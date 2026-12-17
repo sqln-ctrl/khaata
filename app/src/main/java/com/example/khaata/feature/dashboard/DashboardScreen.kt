@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import com.example.khaata.R
@@ -56,34 +57,39 @@ fun DashboardScreen(finance: FinanceViewModel, cashRepository: WorkerCashReposit
             val costs = total(items.map { it.costs })
             val receivable = if (items.all { it.clientBalance != null }) total(items.map { it.clientBalance!! }) else null
             val activeAssignments = assignments.filter { it.endedAt == null && items.any { item -> item.project.id == it.projectId } }
-            Surface(color = KhaataDeepGreen, shape = RoundedCornerShape(19.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("TOTAL PROJECT SPEND", color = Color(0xFFB8D1C5), style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp)
-                    Text(if (costs == null) "Too large to display" else amount(costs), color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                    Text("Across ${items.size} active projects", color = Color(0xFFD0E0D6), style = MaterialTheme.typography.bodySmall)
-                    HorizontalDivider(color = Color(0xFF3D6456))
+            Surface(color = Color.Transparent, shape = RoundedCornerShape(6.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.background(Brush.linearGradient(listOf(KhaataGoldenStart, KhaataGoldenEnd))).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("TOTAL PROJECT SPEND", color = KhaataInk, style = MaterialTheme.typography.labelSmall, letterSpacing = 1.sp)
+                    Text(if (costs == null) "Too large to display" else amount(costs), color = KhaataInk, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text("Across ${items.size} active projects", color = KhaataInk, style = MaterialTheme.typography.bodySmall)
+                    HorizontalDivider(color = KhaataInk.copy(alpha = 0.22f))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        SummaryStat(items.size.toString().padStart(2, '0'), "Active sites")
-                        SummaryStat(activeAssignments.map { it.workerId }.distinct().size.toString(), "Workers")
-                        SummaryStat(amount(receivable), "Receivable")
+                        SummaryStat(items.size.toString().padStart(2, '0'), "Active sites", Modifier.weight(1f))
+                        SummaryStat(activeAssignments.map { it.workerId }.distinct().size.toString(), "Workers", Modifier.weight(1f))
+                        SummaryStat(amount(receivable), "Receivable", Modifier.weight(1.4f))
                     }
                 }
             }
-            if (items.any { it.hasUnposted }) Text("Some earned labor has not been posted to project costs.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            if (items.any { it.hasUnposted }) Surface(color = KhaataWarningSurface, shape = RoundedCornerShape(6.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.3f))) {
+                Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("!", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Some earned labor has not been posted to project costs.", color = KhaataWarningInk, style = MaterialTheme.typography.bodySmall)
+                }
+            }
             Text("Quick actions", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 QuickAction("Attendance", R.drawable.ic_attendance, Modifier.weight(1f)) { onNavigate(Destination.Attendance) }
-                QuickAction("Add expense", null, Modifier.weight(1f)) { onNavigate(Destination.Finance) }
+                QuickAction("Add expense", null, Modifier.weight(1f), featured = true) { onNavigate(Destination.Finance) }
                 QuickAction("Weekly wages", R.drawable.ic_wages, Modifier.weight(1f)) { onNavigate(Destination.Wages) }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Your projects", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                TextButton(onClick = { onNavigate(Destination.Projects) }) { Text("View all") }
+                TextButton(onClick = { onNavigate(Destination.Projects) }) { Text("View all", color = KhaataBurntOrange) }
             }
             if (items.isEmpty()) Text("No active projects yet.", color = KhaataSecondaryText)
             items.forEach { item ->
                 val workerCount = activeAssignments.count { it.projectId == item.project.id }
-                Surface(onClick = { onProject(item.project.id) }, modifier = Modifier.fillMaxWidth().testTag("dashboard_project_${item.project.id}"), color = Color.White, shape = RoundedCornerShape(13.dp), border = BorderStroke(1.dp, KhaataBorder)) {
+                Surface(onClick = { onProject(item.project.id) }, modifier = Modifier.fillMaxWidth().testTag("dashboard_project_${item.project.id}"), color = com.example.khaata.core.designsystem.KhaataSheet, shape = RoundedCornerShape(6.dp), border = BorderStroke(1.dp, KhaataBorder)) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(item.project.name, style = MaterialTheme.typography.titleSmall, color = KhaataInk)
@@ -91,7 +97,9 @@ fun DashboardScreen(finance: FinanceViewModel, cashRepository: WorkerCashReposit
                         }
                         Column(Modifier.width(74.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("${item.project.progressPercent}%", color = KhaataActionGreen, style = MaterialTheme.typography.labelLarge)
-                            LinearProgressIndicator(progress = { item.project.progressPercent / 100f }, modifier = Modifier.fillMaxWidth().height(5.dp), color = KhaataActionGreen, trackColor = Color(0xFFF0F3F1))
+                            Box(Modifier.fillMaxWidth().height(5.dp).background(Color(0xFFEBE6DA), CircleShape)) {
+                                if (item.project.progressPercent > 0) Box(Modifier.fillMaxWidth((item.project.progressPercent / 100f).coerceIn(0f, 1f)).fillMaxHeight().background(KhaataAmber, CircleShape))
+                            }
                         }
                     }
                 }
@@ -116,16 +124,16 @@ fun DashboardScreen(finance: FinanceViewModel, cashRepository: WorkerCashReposit
 }
 
 @Composable
-private fun SummaryStat(value: String, label: String) {
-    Column { Text(value, color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold); Text(label, color = Color(0xFFC0D4C8), style = MaterialTheme.typography.labelSmall) }
+private fun SummaryStat(value: String, label: String, modifier: Modifier = Modifier) {
+    Column(modifier.padding(end = 8.dp)) { Text(value, color = KhaataInk, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold); Text(label, color = KhaataInk, style = MaterialTheme.typography.labelSmall) }
 }
 
 @Composable
-private fun QuickAction(label: String, icon: Int?, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Surface(onClick = onClick, modifier = modifier.height(95.dp), color = Color.White, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, KhaataBorder)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Box(Modifier.size(32.dp).background(KhaataPaleGreen, CircleShape), contentAlignment = Alignment.Center) { if (icon != null) Icon(painterResource(icon), contentDescription = null, tint = KhaataActionGreen) else Text("+", color = KhaataActionGreen, fontSize = 20.sp) }
-            Text(label, color = KhaataInk, style = MaterialTheme.typography.labelMedium, maxLines = 2)
+private fun QuickAction(label: String, icon: Int?, modifier: Modifier = Modifier, featured: Boolean = false, onClick: () -> Unit) {
+    Surface(onClick = onClick, modifier = modifier.fillMaxHeight().heightIn(min = 95.dp), color = if (featured) KhaataGoldenStart else KhaataSheet, shape = RoundedCornerShape(6.dp), border = BorderStroke(1.dp, if (featured) KhaataGoldenStart else KhaataBorder)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(32.dp).background(if (featured) Color.Transparent else KhaataPaleGreen, CircleShape), contentAlignment = Alignment.Center) { if (icon != null) Icon(painterResource(icon), contentDescription = null, tint = KhaataBurntOrange) else Text("+", color = KhaataInk, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
+            Text(label, color = KhaataInk, style = MaterialTheme.typography.titleSmall)
         }
     }
 }

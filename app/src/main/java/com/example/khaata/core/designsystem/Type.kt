@@ -8,14 +8,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.khaata.R
 
-val Inter = FontFamily(
-    Font(R.font.inter_regular, FontWeight.Normal),
-    Font(R.font.inter_semibold, FontWeight.SemiBold),
-    Font(R.font.inter_bold, FontWeight.Bold),
-)
+val Archivo = FontFamily(Font(R.font.archivo, FontWeight.Normal))
+val RecordMono = FontFamily(Font(R.font.ibm_plex_mono_regular, FontWeight.Normal))
 
 private fun style(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(
-    fontFamily = Inter, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp,
+    fontFamily = Archivo, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp,
 )
 
 val KhaataTypography = Typography(
@@ -32,6 +29,6 @@ val KhaataTypography = Typography(
     bodyMedium = style(14, 22),
     bodySmall = style(12, 18),
     labelLarge = style(14, 20, FontWeight.SemiBold),
-    labelMedium = style(12, 18, FontWeight.SemiBold),
-    labelSmall = style(11, 16, FontWeight.SemiBold),
+    labelMedium = style(12, 18, FontWeight.SemiBold).copy(fontFamily = RecordMono),
+    labelSmall = style(11, 16, FontWeight.SemiBold).copy(fontFamily = RecordMono),
 )

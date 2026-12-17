@@ -41,30 +41,31 @@ fun KhaataPageHeader(title: String, subtitle: String? = null) {
 
 @Composable
 fun KhaataPrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    Button(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp),
+    Button(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(6.dp),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
         colors = ButtonDefaults.buttonColors(containerColor = KhaataActionGreen, contentColor = Color.White)) { Text(text, style = MaterialTheme.typography.labelLarge) }
 }
 
 @Composable
 fun KhaataSecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, KhaataBorder), colors = ButtonDefaults.outlinedButtonColors(contentColor = KhaataDeepGreen)) { Text(text, style = MaterialTheme.typography.labelLarge) }
+    OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(6.dp),
+        border = BorderStroke(1.dp, KhaataStrongBorder), colors = ButtonDefaults.outlinedButtonColors(contentColor = KhaataDeepGreen)) { Text(text, style = MaterialTheme.typography.labelLarge) }
 }
 
 @Composable
 fun KhaataStatusBadge(status: String) {
-    val background = if (status == "Ongoing") KhaataPaleGreen else Color(0xFFF0F4F1)
-    Surface(shape = RoundedCornerShape(50), color = background, contentColor = KhaataDeepGreen) {
+    val background = if (status == "Ongoing") KhaataPaleGreen else Color(0xFFEBE6DA)
+    Surface(shape = RoundedCornerShape(3.dp), color = background, contentColor = KhaataDeepGreen) {
         Text(status, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium)
     }
 }
 
 @Composable
 fun KhaataSectionCard(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Surface(modifier = modifier.fillMaxWidth(), color = Color.White, shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, KhaataBorder)) {
+    Surface(modifier = modifier.fillMaxWidth(), color = KhaataSheet, shape = RoundedCornerShape(6.dp), border = BorderStroke(1.dp, KhaataBorder)) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = KhaataDeepGreen)
+            HorizontalDivider(thickness = 1.dp, color = KhaataBorder)
             content()
         }
     }
@@ -83,19 +84,22 @@ fun KhaataInfoRow(label: String, value: String, emphasized: Boolean = false) {
 
 @Composable
 fun KhaataFormField(value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, keyboardType: KeyboardType = KeyboardType.Text) {
-    OutlinedTextField(value = value, onValueChange = onValueChange, label = { Text(label) }, modifier = modifier.fillMaxWidth(),
-        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = keyboardType), shape = RoundedCornerShape(12.dp),
-        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = KhaataActionGreen, unfocusedBorderColor = KhaataBorder,
-            focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = KhaataSecondaryText)
+        OutlinedTextField(value = value, onValueChange = onValueChange, modifier = Modifier.fillMaxWidth(),
+        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = keyboardType), shape = RoundedCornerShape(5.dp),
+        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = KhaataActionGreen, unfocusedBorderColor = KhaataStrongBorder,
+            focusedContainerColor = KhaataSheet, unfocusedContainerColor = KhaataSheet,
             focusedLabelColor = KhaataActionGreen, unfocusedLabelColor = KhaataSecondaryText))
+    }
 }
 
 @Composable
 fun KhaataSearchField(value: String, onValueChange: (String) -> Unit) {
     OutlinedTextField(value = value, onValueChange = onValueChange, modifier = Modifier.fillMaxWidth(), singleLine = true,
-        label = { Text("Search projects") }, shape = RoundedCornerShape(14.dp),
-        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = KhaataActionGreen, unfocusedBorderColor = KhaataBorder,
-            focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+        label = { Text("Search projects") }, shape = RoundedCornerShape(6.dp),
+        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = KhaataActionGreen, unfocusedBorderColor = KhaataStrongBorder,
+            focusedContainerColor = KhaataSheet, unfocusedContainerColor = KhaataSheet,
             focusedLabelColor = KhaataActionGreen, unfocusedLabelColor = KhaataSecondaryText))
 }
 
@@ -104,8 +108,8 @@ fun KhaataSearchField(value: String, onValueChange: (String) -> Unit) {
 fun KhaataChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth().selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        color = if (selected) KhaataPaleGreen else Color.White,
+        shape = RoundedCornerShape(5.dp),
+        color = if (selected) KhaataPaleGreen else KhaataSheet,
         border = BorderStroke(1.dp, if (selected) KhaataActionGreen else KhaataBorder),
     ) {
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp),
