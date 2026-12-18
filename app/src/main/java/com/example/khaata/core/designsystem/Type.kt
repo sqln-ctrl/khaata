@@ -29,6 +29,6 @@ val KhaataTypography = Typography(
     bodyMedium = style(14, 22),
     bodySmall = style(12, 18),
     labelLarge = style(14, 20, FontWeight.SemiBold),
-    labelMedium = style(12, 18, FontWeight.SemiBold).copy(fontFamily = RecordMono),
-    labelSmall = style(11, 16, FontWeight.SemiBold).copy(fontFamily = RecordMono),
+    labelMedium = style(12, 18, FontWeight.SemiBold),
+    labelSmall = style(11, 16, FontWeight.SemiBold),
 )

@@ -3,43 +3,37 @@ package com.example.khaata.core.designsystem
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-private val KhaataColors = lightColorScheme(
-    primary = KhaataActionGreen,
-    onPrimary = Color.White,
-    primaryContainer = KhaataPaleGreen,
-    onPrimaryContainer = KhaataDeepGreen,
-    secondary = KhaataDeepGreen,
-    onSecondary = Color.White,
-    secondaryContainer = KhaataPaleGreen,
-    onSecondaryContainer = KhaataDeepGreen,
-    tertiary = KhaataAmber,
-    onTertiary = KhaataInk,
-    background = KhaataBackground,
-    onBackground = KhaataInk,
-    surface = KhaataSheet,
-    onSurface = KhaataInk,
-    surfaceVariant = Color(0xFFEBE6DA),
-    onSurfaceVariant = KhaataSecondaryText,
-    outline = KhaataStrongBorder,
-    outlineVariant = KhaataBorder,
-    error = Color(0xFFA33A29),
+private val KhaataColors = darkColorScheme(
+    primary = Primary, onPrimary = OnPrimary,
+    primaryContainer = Tint, onPrimaryContainer = PrimaryText,
+    secondary = Primary, onSecondary = OnPrimary,
+    secondaryContainer = Tint, onSecondaryContainer = PrimaryText,
+    tertiary = Primary, onTertiary = OnPrimary,
+    background = Background, onBackground = PrimaryText,
+    surface = SurfaceColor, onSurface = PrimaryText,
+    surfaceContainerLowest = Background, surfaceContainerLow = SurfaceColor,
+    surfaceContainer = SurfaceColor, surfaceContainerHigh = SurfaceColor, surfaceContainerHighest = Tint,
+    inverseSurface = PrimaryText, inverseOnSurface = Background, inversePrimary = Color(0xFF4D6500),
+    surfaceVariant = Tint, onSurfaceVariant = SecondaryText,
+    surfaceTint = Color.Transparent, outline = Border, outlineVariant = Border,
+    error = KhaataError, onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A), onErrorContainer = Color(0xFFFFDAD6), scrim = Scrim,
 )
 
 @Composable
 fun KhaataTheme(content: @Composable () -> Unit) {
-    // Only the supplied light palette is approved. Wallpaper colors must not replace it.
     MaterialTheme(
         colorScheme = KhaataColors,
         typography = KhaataTypography,
         shapes = Shapes(
-            small = RoundedCornerShape(3.dp),
-            medium = RoundedCornerShape(6.dp),
-            large = RoundedCornerShape(6.dp),
+            small = RoundedCornerShape(8.dp),
+            medium = RoundedCornerShape(12.dp),
+            large = RoundedCornerShape(12.dp),
         ),
         content = content,
     )

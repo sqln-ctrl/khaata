@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.khaata.R
@@ -33,18 +34,21 @@ fun ConstructionBackdrop(modifier: Modifier = Modifier) {
         Image(
             painter = painterResource(R.drawable.bg_construction_reference),
             contentDescription = null,
+            colorFilter = ColorFilter.tint(KhaataPrimary),
             modifier = Modifier.fillMaxSize().scale(1.12f).alpha(0.18f),
             contentScale = ContentScale.Fit,
         )
         Image(
             painter = painterResource(R.drawable.bg_construction_crane),
             contentDescription = null,
+            colorFilter = ColorFilter.tint(KhaataPrimary),
             modifier = Modifier.fillMaxSize().scale(1.12f).offset(x = craneOffset.dp).alpha(0.18f),
             contentScale = ContentScale.Fit,
         )
         Image(
             painter = painterResource(R.drawable.bg_construction_truck),
             contentDescription = null,
+            colorFilter = ColorFilter.tint(KhaataPrimary),
             modifier = Modifier.align(Alignment.Center).offset(x = (-maxWidth * 0.26f), y = (maxWidth * 0.48f))
                 .size(maxWidth * 0.47f).alpha(0.18f),
             contentScale = ContentScale.Fit,

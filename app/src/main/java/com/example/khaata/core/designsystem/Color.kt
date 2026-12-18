@@ -1,24 +1,37 @@
 ﻿package com.example.khaata.core.designsystem
-
 import androidx.compose.ui.graphics.Color
-
-// TaameerPro-inspired paper, ink and accent palette.
-val KhaataBackground = Color(0xFFF4F1EA)
-val KhaataInk = Color(0xFF191B1E)
-val KhaataDeepGreen = Color(0xFF191B1E)
-val KhaataActionGreen = Color(0xFF191B1E)
-val KhaataPaleGreen = Color(0xFFFFE7C2)
-val KhaataBorder = Color(0xFFE6D9C5)
-val KhaataMuted = Color(0xFF62686D)
-val KhaataAmber = Color(0xFFFFB52E)
-// Darker companion for readable small text; original muted token remains available for decoration.
-val KhaataSecondaryText = Color(0xFF62686D)
-
-val KhaataSheet = Color(0xFFFFFFFF)
-val KhaataStrongBorder = Color(0xFFC2B9A6)
-
-val KhaataGoldenStart = Color(0xFFFFE09A)
-val KhaataGoldenEnd = Color(0xFFFFC764)
-val KhaataBurntOrange = Color(0xFFA64408)
-val KhaataWarningSurface = Color(0xFFF6E0DA)
-val KhaataWarningInk = Color(0xFF7A2C20)
+val Primary = Color(0xFFA6C943)
+val PrimaryText = Color(0xFFF1F3E9)
+val SecondaryText = Color(0xFFA7AC9F)
+val Tint = Color(0xFF1B2411)
+val Border = Color(0xFF50584E)
+val OnPrimary = Color(0xFF080C05)
+val OnPrimaryMuted = Color(0xFF26330D)
+val Background = Color(0xFF050907)
+val SurfaceColor = Color(0xFF0D120E)
+val Scrim = Color(0xB3000000)
+val Transparent = Color.Transparent
+val KhaataNavy = PrimaryText
+val KhaataOrange = Primary
+val KhaataPrimary = Primary
+val KhaataBackground = Background
+val KhaataSheet = SurfaceColor
+val KhaataInk = PrimaryText
+val KhaataSecondaryText = SecondaryText
+val KhaataBorder = Border
+val KhaataSelectionSurface = Tint
+val KhaataSuccess = Primary
+val KhaataError = Color(0xFFFFB4AB)
+val KhaataWarning = Color(0xFFE6BC65)
+val KhaataDeepGreen = PrimaryText
+val KhaataActionGreen = Primary
+val KhaataPaleGreen = Tint
+val KhaataMuted = SecondaryText
+val KhaataAmber = Primary
+val KhaataStrongBorder = Border
+val KhaataGoldenStart = Tint
+val KhaataGoldenEnd = Tint
+val KhaataBurntOrange = Primary
+val KhaataWarningSurface = Color(0xFF30230D)
+val KhaataWarningInk = Color(0xFFFFDCA1)
+val KhaataLightBlue = Tint
