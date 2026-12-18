@@ -39,7 +39,7 @@ fun FinanceScreen(vm: FinanceViewModel, onReceipt: () -> Unit, onCamera: () -> U
     var viewingPhoto by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         KhaataPageHeader("Expenses & payments", "Manage costs and client payments by project.")
-        KhaataSectionCard("Project") { projects.forEach { project -> KhaataChoiceRow(project.name, projectId == project.id) { vm.projectId.value = project.id } } }
+        KhaataSectionCard("Project") { if (projects.isEmpty()) Text("No projects available.", color = KhaataSecondaryText); projects.forEach { project -> KhaataChoiceRow(project.name, projectId == project.id) { vm.projectId.value = project.id } } }
         val selected = projectId
         if (selected != null) {
             KhaataPrimaryButton("Add expense", onClick = { vm.add("Expense") }, modifier = Modifier.fillMaxWidth())
@@ -131,12 +131,12 @@ fun FinanceScreen(vm: FinanceViewModel, onReceipt: () -> Unit, onCamera: () -> U
         }, confirmButton = { KhaataPrimaryButton("Save", enabled = !saving, onClick = vm::save) },
         dismissButton = { KhaataSecondaryButton("Cancel", enabled = !saving, onClick = { vm.draft.value = null }) })
     confirmPost?.let { preview ->
-        AlertDialog(onDismissRequest = { if (!saving) confirmPost = null }, title = { Text("Post labor cost?") },
+        AlertDialog(onDismissRequest = { if (!saving) confirmPost = null }, containerColor = KhaataSheet, title = { Text("Post labor cost?") },
             text = { Text("${preview.workerName}\n${preview.start} to ${preview.end} (end exclusive)\nPost PKR ${moneyText(preview.unposted)} to this project.") },
             confirmButton = { TextButton(enabled = !saving, onClick = { projectId?.let { vm.post(it, preview.workerId, preview.start, preview.unposted) }; confirmPost = null }) { Text("Post") } },
             dismissButton = { TextButton(enabled = !saving, onClick = { confirmPost = null }) { Text("Cancel") } })
     }
-    viewingPhoto?.let { name -> AlertDialog(onDismissRequest = { viewingPhoto = null }, title = { Text("Receipt") }, text = { ReceiptThumbnail(vm.photoFile(name)) }, confirmButton = { TextButton(onClick = { viewingPhoto = null }) { Text("Close") } }) }
+    viewingPhoto?.let { name -> AlertDialog(onDismissRequest = { viewingPhoto = null }, containerColor = KhaataSheet, title = { Text("Receipt") }, text = { ReceiptThumbnail(vm.photoFile(name)) }, confirmButton = { TextButton(onClick = { viewingPhoto = null }) { Text("Close") } }) }
 }
 
 @Composable

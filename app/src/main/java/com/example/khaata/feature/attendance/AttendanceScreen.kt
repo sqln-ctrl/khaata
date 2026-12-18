@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -39,6 +40,8 @@ fun AttendanceScreen(repository: AttendanceRepository, workersRepository: Worker
     var projectId by remember { mutableStateOf<Long?>(null) }
     var date by remember { mutableStateOf(AttendanceViewModel.today()) }
     var reviewing by remember { mutableStateOf(false) }
+    var halfWorkerId by remember { mutableStateOf<Long?>(null) }
+    var halfAmount by remember { mutableStateOf("") }
     val changes = remember(projectId, date) { mutableStateMapOf<Long, AttendanceChange>() }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -59,13 +62,13 @@ fun AttendanceScreen(repository: AttendanceRepository, workersRepository: Worker
             visible.forEach { worker ->
                 val entry = entries.firstOrNull { it.workerId == worker.id && it.projectId == selectedProject && it.date == date }
                 val current = changes[worker.id]?.status ?: entry?.status
-                Surface(shape = RoundedCornerShape(6.dp), color = com.example.khaata.core.designsystem.KhaataSheet, border = BorderStroke(1.dp, KhaataBorder), modifier = Modifier.fillMaxWidth()) {
+                Surface(shape = RoundedCornerShape(12.dp), color = com.example.khaata.core.designsystem.KhaataSheet, border = BorderStroke(1.dp, KhaataBorder), modifier = Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) {
                             Text(worker.name, style = MaterialTheme.typography.titleMedium, color = KhaataInk)
                             if (entry?.status == "Half-day" && changes[worker.id] == null) Text("Recorded: Half-day (PKR ${moneyText(entry.halfDayMinor)})", style = MaterialTheme.typography.bodySmall, color = KhaataSecondaryText)
                         }
-                        listOf("Present" to Color(0xFF256B42), "Absent" to Color(0xFFA33A29)).forEach { (option, color) ->
+                        listOf("Present" to KhaataSuccess, "Absent" to KhaataError).forEach { (option, color) ->
                             val selected = current == option
                             OutlinedButton(onClick = {
                                 val previous = changes[worker.id]
@@ -74,13 +77,18 @@ fun AttendanceScreen(repository: AttendanceRepository, workersRepository: Worker
                                 else changes[worker.id] = AttendanceChange(worker.id, option, if (previous != null) previous.expectedId else entry?.id, baselineStatus, if (previous != null) previous.expectedHalf else entry?.halfDayMinor)
                                 vm.error.value = null; vm.message.value = null
                             }, enabled = !saving, modifier = Modifier.size(48.dp).semantics { role = Role.RadioButton; this.selected = selected; contentDescription = "$option for ${worker.name}" },
-                                shape = RoundedCornerShape(6.dp), contentPadding = PaddingValues(0.dp), border = BorderStroke(1.dp, color),
-                                colors = ButtonDefaults.outlinedButtonColors(containerColor = if (selected) color else com.example.khaata.core.designsystem.KhaataSheet, contentColor = if (selected) Color.White else color)) {
+                                shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(0.dp), border = BorderStroke(1.dp, color),
+                                colors = ButtonDefaults.outlinedButtonColors(containerColor = if (selected) color else com.example.khaata.core.designsystem.KhaataSheet, contentColor = if (selected) OnPrimary else color)) {
                                 Text(if (option == "Present") "P" else "A", style = MaterialTheme.typography.titleMedium)
                             }
                         }
                     }
                 }
+                TextButton(enabled = !saving && changes.isEmpty(), onClick = {
+                    halfWorkerId = worker.id
+                    halfAmount = if (entry?.status == "Half-day") moneyText(entry.halfDayMinor) else ""
+                    vm.error.value = null
+                }) { Text("Enter half-day amount for ${worker.name}") }
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             message?.let { Text(it, color = KhaataActionGreen) }
@@ -91,9 +99,27 @@ fun AttendanceScreen(repository: AttendanceRepository, workersRepository: Worker
             })
         } else error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
+    val halfId = halfWorkerId
+    val halfProject = projectId
+    if (halfId != null && halfProject != null) {
+        val previous = entries.firstOrNull { it.workerId == halfId && it.projectId == halfProject && it.date == date }
+        val settled = settlements.any { it.workerId == halfId && it.projectId == halfProject && date >= it.periodStart && date < it.periodEndExclusive }
+        AlertDialog(onDismissRequest = { if (!saving) halfWorkerId = null }, containerColor = KhaataSheet,
+            title = { Text("Half-day attendance") },
+            text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(workers.firstOrNull { it.id == halfId }?.name ?: "Worker")
+                KhaataFormField(halfAmount, { halfAmount = it }, "Half-day amount (PKR)", keyboardType = KeyboardType.Decimal)
+                if (settled) Text("This change affects settled wages. A separate wage adjustment will be recorded; payments remain unchanged.")
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            } },
+            confirmButton = { TextButton(enabled = !saving, onClick = {
+                vm.save(halfId, halfProject, date, "Half-day", halfAmount, settled, previous?.status, previous?.halfDayMinor) { halfWorkerId = null }
+            }) { Text(if (settled) "Confirm and save" else "Save") } },
+            dismissButton = { TextButton(enabled = !saving, onClick = { halfWorkerId = null; vm.error.value = null }) { Text("Cancel") } })
+    }
     if (reviewing && projectId != null) {
         val settled = changes.values.filter { c -> settlements.any { it.workerId == c.workerId && it.projectId == projectId && date >= it.periodStart && date < it.periodEndExclusive } }
-        AlertDialog(onDismissRequest = { if (!saving) reviewing = false }, title = { Text("Review settled attendance") },
+        AlertDialog(onDismissRequest = { if (!saving) reviewing = false }, containerColor = KhaataSheet, title = { Text("Review settled attendance") },
             text = { Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text("These changes affect settled wages. Separate wage adjustments will be recorded; payments remain unchanged.")
                 settled.forEach { change -> Text("${workers.firstOrNull { it.id == change.workerId }?.name ?: "Worker"}: ${change.expectedStatus ?: "Not marked"}${change.expectedHalf?.let { " (PKR ${moneyText(it)})" } ?: ""} → ${change.status}") }

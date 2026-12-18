@@ -107,21 +107,21 @@ fun ProjectsScreen(repository: ProjectRepository, openProjectId: Long? = null, o
                 KhaataSearchField(query, { query = it })
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     FilterChip(selected = !showArchived, onClick = { showArchived = false }, label = { Text("Current") },
-                        shape = RoundedCornerShape(6.dp), colors = FilterChipDefaults.filterChipColors(selectedContainerColor = KhaataPaleGreen, selectedLabelColor = KhaataDeepGreen),
-                        border = FilterChipDefaults.filterChipBorder(enabled = true, selected = !showArchived, borderColor = KhaataBorder, selectedBorderColor = KhaataPaleGreen))
+                        shape = RoundedCornerShape(12.dp), colors = FilterChipDefaults.filterChipColors(selectedContainerColor = KhaataPaleGreen, selectedLabelColor = KhaataDeepGreen),
+                        border = FilterChipDefaults.filterChipBorder(enabled = true, selected = !showArchived, borderColor = KhaataBorder, selectedBorderColor = KhaataOrange))
                     FilterChip(selected = showArchived, onClick = { showArchived = true }, label = { Text("Archived") },
-                        shape = RoundedCornerShape(6.dp), colors = FilterChipDefaults.filterChipColors(selectedContainerColor = KhaataPaleGreen, selectedLabelColor = KhaataDeepGreen),
-                        border = FilterChipDefaults.filterChipBorder(enabled = true, selected = showArchived, borderColor = KhaataBorder, selectedBorderColor = KhaataPaleGreen))
+                        shape = RoundedCornerShape(12.dp), colors = FilterChipDefaults.filterChipColors(selectedContainerColor = KhaataPaleGreen, selectedLabelColor = KhaataDeepGreen),
+                        border = FilterChipDefaults.filterChipBorder(enabled = true, selected = showArchived, borderColor = KhaataBorder, selectedBorderColor = KhaataOrange))
                 }
                 KhaataPrimaryButton("+  Add project", onClick = { creating = true }, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(4.dp))
                 val filtered = projects.filter { (it.status == "Archived") == showArchived && (it.name.contains(query, true) || it.location.contains(query, true) || it.clientName.contains(query, true)) }
                 if (filtered.isEmpty()) Text("No projects found.", color = KhaataSecondaryText, style = MaterialTheme.typography.bodyMedium)
                 filtered.forEach { project ->
-                    Surface(onClick = { viewingId = project.id }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(6.dp),
+                    Surface(onClick = { viewingId = project.id }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
                         color = com.example.khaata.core.designsystem.KhaataSheet, border = BorderStroke(1.dp, KhaataBorder)) {
                         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Surface(shape = RoundedCornerShape(6.dp), color = KhaataPaleGreen, modifier = Modifier.size(48.dp).clearAndSetSemantics {}) {
+                            Surface(shape = RoundedCornerShape(12.dp), color = KhaataPaleGreen, modifier = Modifier.size(48.dp).clearAndSetSemantics {}) {
                                 Box(contentAlignment = Alignment.Center) { Text(project.name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium, color = KhaataDeepGreen) }
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -160,7 +160,7 @@ private fun ProjectForm(original: ProjectEntity?, saving: Boolean, onCancel: () 
     var validation by rememberSaveable { mutableStateOf<String?>(null) }
     Text(if (original == null) "Add project" else "Edit project", style = MaterialTheme.typography.headlineMedium)
     @Composable fun Field(label: String, value: String, change: (String) -> Unit, keyboard: KeyboardType = KeyboardType.Text) {
-        OutlinedTextField(value, change, label = { Text(label) }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = keyboard))
+        OutlinedTextField(value, change, label = { Text(label) }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = keyboard), shape = RoundedCornerShape(10.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = KhaataOrange, unfocusedBorderColor = KhaataBorder, focusedContainerColor = KhaataSheet, unfocusedContainerColor = KhaataSheet))
     }
     Field("Project name *", name, { name = it }); Field("Site location", location, { location = it })
     Field("Client name", client, { client = it }); Field("Client contact", contact, { contact = it }, KeyboardType.Phone)
@@ -172,19 +172,19 @@ private fun ProjectForm(original: ProjectEntity?, saving: Boolean, onCancel: () 
     Text("Construction stage", style = MaterialTheme.typography.labelLarge)
     listOf("", "Foundation", "Structure", "Finishing").forEach { choice ->
         Row(Modifier.fillMaxWidth().clickable { stage = choice }, verticalAlignment = Alignment.CenterVertically) {
-            RadioButton(selected = stage == choice, onClick = { stage = choice }); Text(choice.ifBlank { "Not set" })
+            RadioButton(selected = stage == choice, onClick = { stage = choice }, colors = RadioButtonDefaults.colors(selectedColor = KhaataOrange)); Text(choice.ifBlank { "Not set" })
         }
     }
     Text("Status", style = MaterialTheme.typography.labelLarge)
     // Archiving is a separate action after completion, and archived projects stay archived when edited.
     if (status == "Archived") Text("Archived") else listOf("Pending", "Ongoing", "Completed").forEach { choice ->
         Row(Modifier.fillMaxWidth().clickable { status = choice }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            RadioButton(selected = status == choice, onClick = { status = choice }); Text(choice, modifier = Modifier.padding(top = 12.dp))
+            RadioButton(selected = status == choice, onClick = { status = choice }, colors = RadioButtonDefaults.colors(selectedColor = KhaataOrange)); Text(choice, modifier = Modifier.padding(top = 12.dp))
         }
     }
     validation?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(enabled = !saving, onClick = {
+        Button(enabled = !saving, colors = ButtonDefaults.buttonColors(containerColor = KhaataOrange, contentColor = OnPrimary), onClick = {
             try {
                 require(name.isNotBlank()) { "Enter a project name." }
                 require(validDate(start) && validDate(end)) { "Enter valid dates in YYYY-MM-DD format." }

@@ -65,7 +65,7 @@ fun KhaataShell(state: ShellState, projectRepository: ProjectRepository, workerR
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+            NavigationBar(containerColor = com.example.khaata.core.designsystem.KhaataSheet, tonalElevation = 0.dp) {
                 Destination.primary.forEach { item ->
                     val interactionSource = remember { MutableInteractionSource() }
                     val hovered by interactionSource.collectIsHoveredAsState()
@@ -85,35 +85,36 @@ fun KhaataShell(state: ShellState, projectRepository: ProjectRepository, workerR
                                 }
                             }
                         },
-                        icon = { Text(when (item) {
-                            Destination.Home -> "⌂"
-                            Destination.Projects -> "▤"
-                            Destination.Workers -> "W"
-                            else -> "▥"
-                        }, modifier = Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge) },
+                        icon = {
+                            val icon = when (item) {
+                                Destination.Home -> R.drawable.ic_nav_home
+                                Destination.Projects -> R.drawable.ic_nav_projects
+                                Destination.Workers -> R.drawable.ic_nav_workers
+                                else -> R.drawable.ic_nav_reports
+                            }
+                            androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(icon), contentDescription = null)
+                        },
                         label = { Text(stringResource(item.title)) },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = com.example.khaata.core.designsystem.KhaataInk,
-                            selectedTextColor = com.example.khaata.core.designsystem.KhaataInk,
-                            indicatorColor = com.example.khaata.core.designsystem.KhaataGoldenStart,
-                            unselectedIconColor = if (hovered) com.example.khaata.core.designsystem.KhaataBurntOrange else com.example.khaata.core.designsystem.KhaataSecondaryText,
-                            unselectedTextColor = if (hovered) com.example.khaata.core.designsystem.KhaataBurntOrange else com.example.khaata.core.designsystem.KhaataSecondaryText,
+                            selectedIconColor = com.example.khaata.core.designsystem.OnPrimary,
+                            selectedTextColor = com.example.khaata.core.designsystem.Primary,
+                            indicatorColor = com.example.khaata.core.designsystem.Primary,
+                            unselectedIconColor = com.example.khaata.core.designsystem.SecondaryText,
+                            unselectedTextColor = com.example.khaata.core.designsystem.SecondaryText,
                         ),
-                        modifier = Modifier.background(if (hovered && destination != item) com.example.khaata.core.designsystem.KhaataGoldenStart else Color.Transparent, RoundedCornerShape(24.dp)).testTag("nav_${item.route}"),
+                        modifier = Modifier.background(if (hovered && destination != item) com.example.khaata.core.designsystem.KhaataSelectionSurface else com.example.khaata.core.designsystem.Transparent, RoundedCornerShape(24.dp)).testTag("nav_${item.route}"),
                     )
                 }
             }
         },
     ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets)) {
-        com.example.khaata.core.designsystem.ConstructionBackdrop()
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.app_name), color = KhaataDeepGreen,
-                    style = MaterialTheme.typography.headlineLarge)
+                com.example.khaata.core.designsystem.SiteOsWordmark(style = MaterialTheme.typography.headlineLarge)
                 androidx.compose.material3.IconButton(onClick = { navController.navigate(Destination.Settings.route) { launchSingleTop = true } }, modifier = Modifier.testTag("open_settings")) {
-                    androidx.compose.material3.Icon(painter = androidx.compose.ui.res.painterResource(com.example.khaata.R.drawable.ic_settings), contentDescription = "Settings", tint = KhaataDeepGreen)
+                    androidx.compose.material3.Icon(painter = androidx.compose.ui.res.painterResource(com.example.khaata.R.drawable.ic_settings), contentDescription = "Settings", tint = com.example.khaata.core.designsystem.Primary)
                 }
             }
             if (destination == Destination.Backup && biometricAvailable) {
@@ -158,7 +159,7 @@ fun KhaataShell(state: ShellState, projectRepository: ProjectRepository, workerR
                                 Destination.Reports -> com.example.khaata.feature.reports.ReportsScreen(financeViewModel, attendanceRepository, workerRepository, projectRepository, workerCashRepository, wagePaymentAllocationRepository, wageSettlementRepository)
                                 Destination.Attendance -> com.example.khaata.feature.attendance.AttendanceScreen(attendanceRepository, workerRepository, projectRepository, wageSettlementRepository)
                                 Destination.Finance -> com.example.khaata.feature.finance.FinanceScreen(financeViewModel, onReceipt, onCamera)
-                                Destination.Settings -> com.example.khaata.feature.settings.SettingsScreen(foundationRepository, staffAccessRepository, onChangePin, onLock, biometricAvailable, biometricConfigured, biometricMessage, onBiometricSetup, onBiometricDisable)
+                                Destination.Settings -> com.example.khaata.feature.settings.SettingsScreen(foundationRepository, staffAccessRepository, onChangePin, onLock, biometricAvailable, biometricConfigured, biometricMessage, onBiometricSetup, onBiometricDisable, onBackup = { navController.navigate(Destination.Backup.route) { launchSingleTop = true } })
                                 Destination.Backup -> com.example.khaata.feature.backup.BackupScreen(backupState, onExport, onRestore, onClearBackup)
                                 Destination.Wages -> com.example.khaata.feature.wages.WageReviewScreen(attendanceRepository, workerRepository, projectRepository, workerCashRepository, wagePaymentAllocationRepository, wageSettlementRepository)
                                 else -> FeaturePlaceholder(target, onBack = { navController.popBackStack() })
@@ -184,7 +185,7 @@ private fun HomePlaceholder(onNavigate: (Destination) -> Unit) {
             Text(stringResource(R.string.home_intro), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Card(colors = CardDefaults.cardColors(containerColor = KhaataDeepGreen, contentColor = Color.White),
+        Card(colors = CardDefaults.cardColors(containerColor = KhaataDeepGreen, contentColor = com.example.khaata.core.designsystem.OnPrimary),
             modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.home_card_label), color = KhaataPaleGreen,

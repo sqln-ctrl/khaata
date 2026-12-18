@@ -13,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -112,7 +113,7 @@ fun ReportsScreen(finance: FinanceViewModel, attendanceRepository: AttendanceRep
             KhaataSectionCard("Preview") { lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) } }
             KhaataSecondaryButton("Save PDF", enabled = !busy && wageError == null && financeError == null, onClick = {
                 exportLines = lines
-                try { savePdf.launch("khaata-report.pdf") } catch (_: Exception) { exportLines = null; error = "No PDF destination is available." }
+                try { savePdf.launch("siteos-report.pdf") } catch (_: Exception) { exportLines = null; error = "No PDF destination is available." }
             }, modifier = Modifier.fillMaxWidth())
             KhaataPrimaryButton("Share PDF", enabled = !busy && wageError == null && financeError == null, onClick = {
                 busy = true; error = null
@@ -138,7 +139,7 @@ private fun buildReport(project: ProjectEntity?, type: String, start: String, en
             fun name(id: Long) = names[id] ?: "Worker $id"
             fun amount(value: Long?) = value?.let { "PKR ${moneyText(it)}" } ?: "Not set"
             fun sum(values: List<Long>) = values.fold(0L, Math::addExact)
-            val result = mutableListOf("Khaata - $type report", "Project: ${project.name}")
+            val result = mutableListOf("SiteOS - $type report", "Project: ${project.name}")
             if (type != "Project summary") result += "Period: $start to $end (inclusive)"
             result += ""
             when (type) {
@@ -201,7 +202,7 @@ private fun writeReportPdf(context: Context, lines: List<String>): File {
     val file = File.createTempFile("khaata-report-", ".pdf", directory)
     val document = PdfDocument()
     try {
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 11f; color = android.graphics.Color.BLACK }
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 11f; color = PrimaryText.toArgb() }
         var page: PdfDocument.Page? = null
         var y = 0f
         var pageNumber = 0

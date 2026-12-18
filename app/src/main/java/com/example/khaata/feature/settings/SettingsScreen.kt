@@ -18,7 +18,7 @@ import com.example.khaata.data.repository.FoundationRepository
 import kotlinx.coroutines.launch
 
 @Composable
-fun SettingsScreen(repository: FoundationRepository, staffRepository: StaffAccessRepository, onChangePin: () -> Unit, onLock: () -> Unit, biometricAvailable: Boolean, biometricConfigured: Boolean, biometricMessage: String?, onBiometricSetup: () -> Unit, onBiometricDisable: () -> Unit) {
+fun SettingsScreen(repository: FoundationRepository, staffRepository: StaffAccessRepository, onChangePin: () -> Unit, onLock: () -> Unit, biometricAvailable: Boolean, biometricConfigured: Boolean, biometricMessage: String?, onBiometricSetup: () -> Unit, onBiometricDisable: () -> Unit, onBackup: () -> Unit) {
     val owner by remember(repository) { repository.observeOwner() }.collectAsStateWithLifecycle(initialValue = null)
     val staff by remember(staffRepository) { staffRepository.observe() }.collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
@@ -87,6 +87,9 @@ fun SettingsScreen(repository: FoundationRepository, staffRepository: StaffAcces
             } else KhaataSecondaryButton("Add staff", onClick = { addingStaff = true; message = null }, modifier = Modifier.fillMaxWidth())
             message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
+        KhaataSectionCard("Data") {
+            KhaataSecondaryButton("Backup & restore", onClick = onBackup, modifier = Modifier.fillMaxWidth())
+        }
         KhaataSectionCard("Security") {
             KhaataSecondaryButton("Change PIN", onClick = onChangePin, modifier = Modifier.fillMaxWidth())
             if (biometricAvailable) {
@@ -97,7 +100,7 @@ fun SettingsScreen(repository: FoundationRepository, staffRepository: StaffAcces
             KhaataSecondaryButton("Lock app", onClick = onLock, modifier = Modifier.fillMaxWidth())
         }
     }
-    if (removeStaffId != null) AlertDialog(onDismissRequest = { removeStaffId = null }, title = { Text("Remove staff access?") }, text = { Text("This staff PIN will no longer unlock Khaata.") }, confirmButton = { TextButton(onClick = {
+    if (removeStaffId != null) AlertDialog(onDismissRequest = { removeStaffId = null }, containerColor = KhaataSheet, title = { Text("Remove staff access?") }, text = { Text("This staff PIN will no longer unlock SiteOS.") }, confirmButton = { TextButton(onClick = {
         val id = removeStaffId
         removeStaffId = null
         if (id != null) scope.launch { try { staffRepository.remove(id); message = "Staff access removed." } catch (_: Exception) { message = "Could not remove staff access." } }
