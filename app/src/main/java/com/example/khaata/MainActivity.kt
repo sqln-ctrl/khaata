@@ -4,6 +4,18 @@ import android.graphics.Color
 import android.os.Bundle
 import android.os.Build
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import com.example.khaata.core.designsystem.SiteOsWordmark
+import kotlinx.coroutines.delay
 import com.example.khaata.core.security.BiometricGate
 import com.example.khaata.feature.lock.LockMode
 import androidx.activity.ComponentActivity
@@ -28,18 +40,17 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         val app = application as KhaataApplication
         val container = app.container
         lockViewModel = ViewModelProvider(app, viewModelFactory {
-            initializer { LockViewModel(container.pinRepository) }
+            initializer { LockViewModel(container.pinRepository, com.example.khaata.core.security.UnlockSessionStore(app)) }
         })[LockViewModel::class.java]
         // Navigation and dialog callbacks are registered later and get the first chance to handle Back.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                lockViewModel.lock()
                 finish()
             }
         })
@@ -49,7 +60,13 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             KhaataTheme {
-                KhaataRoot(lockViewModel, container.foundationRepository, container.projectRepository, container.workerRepository, container.attendanceRepository, container.workerCashRepository, container.wagePaymentAllocationRepository, container.wageSettlementRepository, container.backupRepository, container.financeRepository, container.staffAccessRepository,
+                var showLaunch by rememberSaveable { mutableStateOf(true) }
+                LaunchedEffect(Unit) { delay(1_000); showLaunch = false }
+                if (showLaunch) {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
+                        SiteOsWordmark(style = MaterialTheme.typography.displayLarge)
+                    }
+                } else KhaataRoot(lockViewModel, container.foundationRepository, container.projectRepository, container.workerRepository, container.attendanceRepository, container.workerCashRepository, container.wagePaymentAllocationRepository, container.wageSettlementRepository, container.backupRepository, container.financeRepository, container.staffAccessRepository,
                     biometricAvailable = biometricGate != null, biometricConfigured = biometricConfigured.value,
                     biometricMessage = biometricMessage.value,
                     onBiometricSetup = { setupBiometric() }, onBiometricDisable = { disableBiometric() },
@@ -83,12 +100,17 @@ class MainActivity : ComponentActivity() {
         if (!lockViewModel.isSession(token, LockMode.Unlock)) return
         biometricMessage.value = null
         if (Build.VERSION.SDK_INT >= 28) biometricGate?.authenticate(
-            if (reset) "Authenticate to reset your PIN" else "Unlock Khaata",
+            if (reset) "Authenticate to reset your PIN" else "Unlock SiteOS",
             stillAuthorized = { lockViewModel.isSession(token, LockMode.Unlock) },
             complete = { success ->
                 if (success) lockViewModel.biometricAuthenticated(token, reset)
                 else if (lockViewModel.isSession(token, LockMode.Unlock)) biometricMessage.value = "Biometric authentication failed or is unavailable. Use your PIN."
             })
+    }
+
+    override fun onStart() {
+        super.onStart()
+        lockViewModel.checkSessionExpiry()
     }
 
     override fun onDestroy() {
