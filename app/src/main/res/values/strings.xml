@@ -1,9 +1,9 @@
 <resources>
-    <string name="app_name">Khaata</string>
+    <string name="app_name">SiteOS</string>
     <string name="app_tagline">Your project records, close at hand.</string>
     <string name="create_pin">Create your PIN</string>
     <string name="confirm_pin">Confirm your PIN</string>
-    <string name="unlock_khaata">Unlock Khaata</string>
+    <string name="unlock_khaata">Unlock</string>
     <string name="pin_hint">Use exactly 4 digits.</string>
     <string name="confirm_pin_hint">Enter the same PIN again.</string>
     <string name="pin_digit_count">%1$d PIN digits entered</string>
@@ -29,12 +29,12 @@
     <string name="weekly_wages">Weekly wages</string>
     <string name="finance">Expenses &amp; payments</string>
     <string name="backup">Backup &amp; restore</string>
-    <string name="welcome">Welcome to Khaata</string>
+    <string name="welcome">Welcome to SiteOS</string>
     <string name="home_intro">A clear view of your construction sites.</string>
     <string name="home_card_label">BUILT FOR YOUR WORKDAY</string>
     <string name="home_card_title">Your work. In one place.</string>
     <string name="home_card_description">An offline home for your project and labor records. More tools are on the way.</string>
-    <string name="explore">Explore Khaata</string>
+    <string name="explore">Explore SiteOS</string>
     <string name="projects_placeholder">Your projects will have their own space here.</string>
     <string name="workers_placeholder">Worker profiles and assignments will appear here.</string>
     <string name="reports_placeholder">Your project and labor reports will be available here.</string>
