@@ -4,6 +4,7 @@ class PinRecord(
     val verifier: PinVerifier,
     val failures: Int = 0,
     val retryAtMillis: Long = 0,
+    val pinLength: Int? = null,
 )
 
 interface PinStore {

@@ -14,7 +14,7 @@ class PinAlreadyUsedException : IllegalArgumentException()
 
 sealed interface PinStatus {
     data object SetupRequired : PinStatus
-    data class Locked(val retryAfterMillis: Long = 0) : PinStatus
+    data class Locked(val retryAfterMillis: Long = 0, val maxPinLength: Int = PinPolicy.LEGACY_MAX_LENGTH) : PinStatus
 }
 
 sealed interface UnlockResult {
@@ -42,7 +42,11 @@ class OfflinePinRepository(
 
     override suspend fun status(): PinStatus = withContext(dispatcher) {
         mutex.withLock {
-            store.read()?.let { PinStatus.Locked(remainingDelay(it)) } ?: PinStatus.SetupRequired
+            store.read()?.let { record ->
+                // Older staff credentials do not record their length; do not lock them out.
+                val maxLength = if (staffCredentials().isNotEmpty()) PinPolicy.LEGACY_MAX_LENGTH else record.pinLength ?: PinPolicy.LEGACY_MAX_LENGTH
+                PinStatus.Locked(remainingDelay(record), maxLength)
+            } ?: PinStatus.SetupRequired
         }
     }
 
@@ -52,7 +56,7 @@ class OfflinePinRepository(
                 mutex.withLock {
                     require(PinPolicy.isValid(pin))
                     check(store.read() == null) { "PIN is already configured" }
-                    store.write(PinRecord(hasher.create(pin)))
+                    store.write(PinRecord(hasher.create(pin), pinLength = pin.size))
                 }
             }
         } finally {
@@ -66,15 +70,16 @@ class OfflinePinRepository(
                 val record = checkNotNull(store.read()) { "PIN is not configured" }
                 val remaining = remainingDelay(record)
                 if (remaining > 0) return@withLock UnlockResult.Rejected(remaining)
-                val matches = PinPolicy.isValidForUnlock(pin) && (hasher.matches(pin, record.verifier) || staffCredentials().any { staff -> hasher.matches(pin, com.example.khaata.core.security.PinVerifier(staff.salt, staff.digest)) })
+                val ownerMatches = PinPolicy.isValidForUnlock(pin) && hasher.matches(pin, record.verifier)
+                val matches = ownerMatches || (PinPolicy.isValidForUnlock(pin) && staffCredentials().any { staff -> hasher.matches(pin, com.example.khaata.core.security.PinVerifier(staff.salt, staff.digest)) })
                 if (matches) {
                     // Persist reset before granting access. Failed storage writes fail closed.
-                    store.write(PinRecord(record.verifier))
+                    store.write(PinRecord(record.verifier, pinLength = if (ownerMatches) pin.size else record.pinLength))
                     UnlockResult.Unlocked
                 } else {
                     val failures = (record.failures + 1).coerceAtMost(10)
                     val delay = PinPolicy.delayAfterFailure(failures)
-                    store.write(PinRecord(record.verifier, failures, nowMillis() + delay))
+                    store.write(PinRecord(record.verifier, failures, nowMillis() + delay, record.pinLength))
                     UnlockResult.Rejected(delay)
                 }
             }
@@ -97,7 +102,7 @@ class OfflinePinRepository(
                     require(PinPolicy.isValid(pin))
                     checkNotNull(store.read()) { "PIN is not configured" }
                     if (staffCredentials().any { hasher.matches(pin, com.example.khaata.core.security.PinVerifier(it.salt, it.digest)) }) throw PinAlreadyUsedException()
-                    store.write(PinRecord(hasher.create(pin)))
+                    store.write(PinRecord(hasher.create(pin), pinLength = pin.size))
                 }
             }
         } finally { pin.fill('\u0000') }

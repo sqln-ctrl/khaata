@@ -28,6 +28,20 @@ class StaffPinTest {
         assertTrue(repository.unlock("654321".toCharArray()) is UnlockResult.Rejected)
         assertFalse(repository.pinInUse("654321".toCharArray()))
     }
+    @Test fun ownerLengthIsLearnedWithoutBreakingLegacyStaffAccess() = runBlocking {
+        val hasher = Hasher()
+        val store = Store(PinRecord(hasher.create("123456".toCharArray())))
+        var staff = listOf(StaffAccessEntity(1, "Staff", byteArrayOf(1), "654321".toByteArray()))
+        val repository = OfflinePinRepository(store, hasher, Dispatchers.Unconfined, staffCredentials = { staff })
+        assertEquals(12, (repository.status() as PinStatus.Locked).maxPinLength)
+        assertEquals(UnlockResult.Unlocked, repository.unlock("123456".toCharArray()))
+        assertEquals(6, store.value?.pinLength)
+        assertEquals(12, (repository.status() as PinStatus.Locked).maxPinLength)
+        staff = emptyList()
+        assertEquals(6, (repository.status() as PinStatus.Locked).maxPinLength)
+        repository.resetAfterBiometric("4321".toCharArray())
+        assertEquals(4, (repository.status() as PinStatus.Locked).maxPinLength)
+    }
     @Test fun ownerPinCannotBeChangedToStaffPin() = runBlocking {
         val hasher = Hasher()
         val store = Store(PinRecord(hasher.create("123456".toCharArray())))

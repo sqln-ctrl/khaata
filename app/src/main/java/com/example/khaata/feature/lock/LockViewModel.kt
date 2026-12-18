@@ -3,6 +3,9 @@ package com.example.khaata.feature.lock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.khaata.core.security.PinPolicy
+import com.example.khaata.core.security.UnlockSessionStore
+import com.example.khaata.core.security.SessionStore
+import com.example.khaata.core.security.MemorySessionStore
 import com.example.khaata.data.repository.PinRepository
 import com.example.khaata.data.repository.PinStatus
 import com.example.khaata.data.repository.UnlockResult
@@ -25,7 +28,7 @@ data class LockUiState(
     val changingPin: Boolean = false,
 )
 
-class LockViewModel(private val repository: PinRepository) : ViewModel() {
+class LockViewModel(private val repository: PinRepository, private val sessionStore: SessionStore = MemorySessionStore()) : ViewModel() {
     private val mutableState = MutableStateFlow(LockUiState())
     val state = mutableState.asStateFlow()
     // Never put PIN digits or an authenticated session in SavedStateHandle / rememberSaveable.
@@ -33,11 +36,15 @@ class LockViewModel(private val repository: PinRepository) : ViewModel() {
     private var firstPin = CharArray(0)
     private var operation: Job? = null
     private var countdown: Job? = null
+    private var sessionExpiry: Job? = null
     private var generation = 0
     private var biometricReset = false
     private var pinChange = false
+    private var unlockMaxLength = PinPolicy.LEGACY_MAX_LENGTH
     fun beginPinChange() {
         if (state.value.mode != LockMode.Unlocked) return
+        sessionStore.clear()
+        sessionExpiry?.cancel()
         generation++
         clearSecrets()
         pinChange = true
@@ -51,15 +58,15 @@ class LockViewModel(private val repository: PinRepository) : ViewModel() {
         clearSecrets()
         countdown?.cancel()
         biometricReset = reset
-        mutableState.value = LockUiState(if (reset) LockMode.Create else LockMode.Unlocked)
+        if (reset) mutableState.value = LockUiState(LockMode.Create) else unlockForOneHour()
     }
 
-    init { lock() }
+    init { loadLockState(restoreSession = true) }
 
     fun digit(value: Char) {
         val current = state.value
         if (current.mode !in inputModes || current.busy || current.retrySeconds > 0 ||
-            value !in '0'..'9' || digits.size >= if (current.mode == LockMode.Unlock) PinPolicy.LEGACY_MAX_LENGTH else PinPolicy.MAX_LENGTH) return
+            value !in '0'..'9' || digits.size >= if (current.mode == LockMode.Unlock) unlockMaxLength else if (current.mode == LockMode.Confirm) firstPin.size else PinPolicy.MAX_LENGTH) return
         replaceDigits(digits + value)
         mutableState.value = current.copy(digitCount = digits.size, error = null)
     }
@@ -115,7 +122,7 @@ class LockViewModel(private val repository: PinRepository) : ViewModel() {
                             pinChange = false
                             biometricReset = true
                             mutableState.value = LockUiState(LockMode.Create, changingPin = true)
-                        } else mutableState.value = LockUiState(LockMode.Unlocked)
+                        } else unlockForOneHour()
                     }
                     is UnlockResult.Rejected -> {
                         mutableState.value = LockUiState(LockMode.Unlock, error = PinError.Incorrect, changingPin = current.changingPin)
@@ -136,13 +143,38 @@ class LockViewModel(private val repository: PinRepository) : ViewModel() {
         }
     }
 
+    private fun unlockForOneHour() {
+        sessionStore.start()
+        resumeSession(UnlockSessionStore.DURATION)
+    }
+
+    private fun resumeSession(remaining: Long) {
+        sessionExpiry?.cancel()
+        mutableState.value = LockUiState(LockMode.Unlocked)
+        sessionExpiry = viewModelScope.launch {
+            delay(remaining)
+            lock()
+        }
+    }
+
+    fun checkSessionExpiry() {
+        if (state.value.mode == LockMode.Unlocked && sessionStore.remainingMillis() == 0L) lock()
+    }
+
     /** Explicitly end the current session and require authentication again. */
     fun lock() {
+        sessionStore.clear()
+        loadLockState(restoreSession = false)
+    }
+
+    private fun loadLockState(restoreSession: Boolean) {
         generation++
         biometricReset = false
         pinChange = false
         operation?.cancel()
         countdown?.cancel()
+        sessionExpiry?.cancel()
+        sessionExpiry = null
         clearSecrets()
         mutableState.value = LockUiState()
         val requestGeneration = generation
@@ -153,8 +185,12 @@ class LockViewModel(private val repository: PinRepository) : ViewModel() {
                 when (status) {
                     PinStatus.SetupRequired -> mutableState.value = LockUiState(LockMode.Create)
                     is PinStatus.Locked -> {
-                        mutableState.value = LockUiState(LockMode.Unlock)
-                        startCountdown(status.retryAfterMillis)
+                        unlockMaxLength = status.maxPinLength
+                        val remaining = if (restoreSession && status.retryAfterMillis == 0L) sessionStore.remainingMillis() else 0L
+                        if (remaining > 0) resumeSession(remaining) else {
+                            mutableState.value = LockUiState(LockMode.Unlock)
+                            startCountdown(status.retryAfterMillis)
+                        }
                     }
                 }
             } catch (cancelled: CancellationException) {

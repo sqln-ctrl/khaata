@@ -52,8 +52,10 @@ class KeystorePinStore(context: Context) : PinStore {
                 val hash = ByteArray(Pbkdf2PinHasher.HASH_BYTES).also(input::readFully)
                 val failures = input.readInt()
                 val retryAt = input.readLong()
+                val pinLength = if (input.available() == 0) null else input.readInt()
                 check(failures in 0..MAX_FAILURES && retryAt >= 0 && input.available() == 0)
-                PinRecord(PinVerifier(salt, hash), failures, retryAt)
+                check(pinLength == null || pinLength == 4 || pinLength in 6..PinPolicy.LEGACY_MAX_LENGTH)
+                PinRecord(PinVerifier(salt, hash), failures, retryAt, pinLength)
             }
         } finally {
             plain.fill(0)
@@ -64,6 +66,7 @@ class KeystorePinStore(context: Context) : PinStore {
         require(record.verifier.salt.size == Pbkdf2PinHasher.SALT_BYTES)
         require(record.verifier.digest.size == Pbkdf2PinHasher.HASH_BYTES)
         require(record.failures in 0..MAX_FAILURES && record.retryAtMillis >= 0)
+        require(record.pinLength == null || record.pinLength == 4 || record.pinLength in 6..PinPolicy.LEGACY_MAX_LENGTH)
         val existingKey = keyStore.getKey(KEY_ALIAS, null) as? SecretKey
         val key = existingKey ?: KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
             .apply {
@@ -82,6 +85,7 @@ class KeystorePinStore(context: Context) : PinStore {
                 output.write(record.verifier.digest)
                 output.writeInt(record.failures)
                 output.writeLong(record.retryAtMillis)
+                record.pinLength?.let(output::writeInt)
             }
         }.toByteArray()
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
